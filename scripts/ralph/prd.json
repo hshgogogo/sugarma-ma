@@ -1,0 +1,105 @@
+{
+  "project": "项目管理系统后端与飞书UI美化",
+  "branchName": "ralph/backend-and-feishu-ui",
+  "description": "搭建独立 Node.js 后端，引入 Semi UI 进行前端飞书化改造，并完成双模式联调测试",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "搭建 Node.js 独立后端框架",
+      "description": "作为开发者，我需要一个独立的后端服务框架，以便编写隔离的 API 逻辑和处理多维表格交互。",
+      "acceptanceCriteria": [
+        "在 backend 目录初始化 Node.js + Express/FastAPI 基础服务",
+        "按照 PRD 定义的核心接口完成路由结构建立（返回空响应或基础数据）",
+        "支持通过环境变量读取 MOCK_MODE 配置",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    },
+    {
+      "id": "US-002",
+      "title": "引入 Semi UI 重构基础布局",
+      "description": "作为用户，我希望应用的整体观感和飞书一致。",
+      "acceptanceCriteria": [
+        "安装并全局配置 @douyinfe/semi-ui，妥善处理原有样式的冲突",
+        "使用 Semi UI 重构现有的 AppShell 导航和基础布局",
+        "Typecheck passes",
+        "Verify in browser using agent-browser"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    },
+    {
+      "id": "US-003",
+      "title": "封装飞书风格任务与项目卡片",
+      "description": "作为项目负责人，我希望通过直观的卡片来管理任务。",
+      "acceptanceCriteria": [
+        "封装基于 Semi UI 的任务卡片和项目卡片组件，包含优先级、状态标签等元素",
+        "将原有看板中的普通列表行替换为这些卡片",
+        "Typecheck passes",
+        "Verify in browser using agent-browser"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    },
+    {
+      "id": "US-004",
+      "title": "开发甘特图视图组件",
+      "description": "作为项目负责人，我希望通过甘特图直观把控进度。",
+      "acceptanceCriteria": [
+        "开发或集成支持横向滚动的甘特图组件，展示任务时间轴",
+        "将甘特图集成到项目看板页面",
+        "Typecheck passes",
+        "Verify in browser using agent-browser"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    },
+    {
+      "id": "US-005",
+      "title": "前后端 Mock API 联调",
+      "description": "作为测试人员，我希望在本地就能完整测试所有的交互主干流程。",
+      "acceptanceCriteria": [
+        "后端完成 API 的内存 Mock 数据增删改查逻辑",
+        "前端配置 Vite proxy，去除静态 mock，全部改用 fetch 接入后端 API",
+        "完成看板查看、任务操作等主流程端到端联调测试",
+        "Typecheck passes",
+        "Verify in browser using agent-browser"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    },
+    {
+      "id": "US-006",
+      "title": "真实飞书 Bitable 读写联调",
+      "description": "作为最终用户，我希望系统能在真实环境中准确同步数据到我的多维表格。",
+      "acceptanceCriteria": [
+        "后端接入飞书 SDK 和 tenant_access_token 获取机制",
+        "在非 Mock 模式下，将 API 替换为真实调用飞书 Bitable 表的读写逻辑",
+        "保证串行或重试机制处理写入冲突",
+        "冒烟测试：在前端修改任务能成功反映到飞书文档中",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    }
+  ]
+}
