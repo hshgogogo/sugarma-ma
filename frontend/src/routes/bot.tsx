@@ -87,7 +87,7 @@ export function BotPage() {
           padding: 24,
           maxWidth: 900,
           margin: "0 auto",
-          height: "calc(100vh - 56px)",
+          height: "calc(100vh - 112px)",
           display: "flex",
           flexDirection: "column",
         }}

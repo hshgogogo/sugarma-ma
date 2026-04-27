@@ -4,6 +4,8 @@ import { RoleProvider } from "@/lib/role-context";
 import { Button, Typography } from "@douyinfe/semi-ui";
 import { LocaleProvider } from "@douyinfe/semi-ui";
 import zh_CN from "@douyinfe/semi-ui/lib/es/locale/source/zh_CN";
+import { isFeishuEnv } from "@/lib/feishu";
+import { useEffect } from "react";
 
 const { Title } = Typography;
 
@@ -50,6 +52,14 @@ export const Route = createRootRoute({
       },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
+    // Feishu web-meta: configure native nav bar colors
+    // Format: light_mode_color,dark_mode_color
+    // navBgColor uses theme blue (#1456F0) for light, dark (#1f2329) for dark
+    // navFgColor: white (#FFFFFF) for light, white for dark
+    metas: [
+      { name: "navBgColor", content: "FF1456F0,FF1f2329" },
+      { name: "navFgColor", content: "FFFFFFFF,FFFFFFFF" },
+    ],
     scripts: [
       {
         src: "https://lf-scm-cn.feishucdn.com/lark/op/h5-js-sdk-1.5.44.js",
@@ -80,8 +90,45 @@ function RootComponent() {
   return (
     <LocaleProvider locale={zh_CN}>
       <RoleProvider>
+        <FeishuNavSetup />
         <Outlet />
       </RoleProvider>
     </LocaleProvider>
   );
+}
+
+function FeishuNavSetup() {
+  useEffect(() => {
+    if (!isFeishuEnv()) return;
+
+    const tt = window.tt;
+
+    // Configure right nav bar buttons
+    if (tt.setNavigationBar) {
+      tt.setNavigationBar({
+        items: [{ type: "search", key: "search" }],
+        success: () => {},
+        fail: () => {},
+      });
+    }
+
+    // Set nav bar color (dynamically adapts to light/dark mode)
+    if (tt.setNavigationBarColor) {
+      tt.setNavigationBarColor({
+        frontColor: "#ffffff",
+        backgroundColor: "#1456f0",
+        success: () => {},
+        fail: () => {},
+      });
+    }
+
+    // Listen for right nav bar button clicks
+    if (tt.onRightNavigationBarClick) {
+      tt.onRightNavigationBarClick(() => {
+        // Future: trigger search overlay
+      });
+    }
+  }, []);
+
+  return null;
 }
