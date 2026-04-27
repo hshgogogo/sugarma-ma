@@ -1,18 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
 import { useCurrentUser } from "@/lib/role-context";
-import { tasks, projectMap, isOverdue, memberMap } from "@/lib/mock";
-import { StatusBadge, PriorityBadge, ProgressBar } from "@/components/status";
-import { Avatar } from "@/components/avatar";
+import { tasks, isOverdue } from "@/lib/mock";
+import { TaskCard } from "@/components/task-card";
 import { Card, Button, Input, Empty, Typography, Tag, Collapsible } from "@douyinfe/semi-ui";
 import { feishuModal, feishuToast } from "@/lib/feishu-ui";
-import {
-  IconUpload,
-  IconExternalOpen,
-  IconFile,
-  IconCalendar,
-  IconAlertCircle,
-} from "@douyinfe/semi-icons";
+import { IconFile } from "@douyinfe/semi-icons";
 import { useMemo, useState } from "react";
 
 const { Title, Text } = Typography;
@@ -61,28 +54,24 @@ function PersonalDashboard() {
           <KPI label="已逾期" value={stats.overdue} accent="overdue" />
         </div>
 
-        <Card
-          title="近期任务"
-          headerExtraContent={
-            <Text type="tertiary" size="small">
-              按截止时间排序
-            </Text>
-          }
-          style={{ borderRadius: 8 }}
-        >
-          {my.length === 0 ? (
-            <Empty description="暂无分配给你的任务" />
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              {my
-                .slice()
-                .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-                .map((t) => (
-                  <TaskRow key={t.id} task={t} />
-                ))}
-            </div>
-          )}
-        </Card>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <Text style={{ fontWeight: 600, fontSize: 15 }}>近期任务</Text>
+          <Text type="tertiary" size="small">
+            按截止时间排序
+          </Text>
+        </div>
+        {my.length === 0 ? (
+          <Empty description="暂无分配给你的任务" />
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {my
+              .slice()
+              .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+              .map((t) => (
+                <TaskCardWrapper key={t.id} task={t} />
+              ))}
+          </div>
+        )}
       </div>
     </AppShell>
   );
@@ -126,128 +115,13 @@ function KPI({
   );
 }
 
-function TaskRow({ task }: { task: (typeof tasks)[number] }) {
+function TaskCardWrapper({ task }: { task: (typeof tasks)[number] }) {
   const [open, setOpen] = useState(false);
-  const overdue = isOverdue(task.dueDate, task.status);
-  const project = projectMap[task.projectId];
-  const contact = task.contactId ? memberMap[task.contactId] : null;
 
   return (
-    <div
-      style={{
-        borderBottom: "1px solid var(--semi-color-border)",
-        padding: "10px 0",
-      }}
-    >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "6fr 2fr 2fr 1fr 1fr",
-          gap: 12,
-          alignItems: "center",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <PriorityBadge p={task.priority} />
-            <Text
-              strong
-              style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-            >
-              {task.title}
-            </Text>
-          </div>
-          <div style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 10 }}>
-            <Link
-              to="/projects/$projectId"
-              params={{ projectId: project.id }}
-              style={{ fontSize: 11, color: "var(--semi-color-text-2)" }}
-            >
-              {project.code} · {project.name}
-            </Link>
-            {task.prdLink && (
-              <a
-                href={task.prdLink}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  fontSize: 11,
-                  color: "var(--semi-color-text-2)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 3,
-                }}
-              >
-                <IconFile size="small" /> PRD
-              </a>
-            )}
-            {task.kbLink && (
-              <a
-                href={task.kbLink}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  fontSize: 11,
-                  color: "var(--semi-color-text-2)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 3,
-                }}
-              >
-                <IconExternalOpen size="small" /> 知识库
-              </a>
-            )}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-          <IconCalendar size="small" style={{ color: "var(--semi-color-text-2)" }} />
-          <Text
-            size="small"
-            style={{
-              color: overdue ? "var(--semi-color-danger)" : undefined,
-              fontWeight: overdue ? 600 : undefined,
-            }}
-          >
-            {task.dueDate}
-          </Text>
-          {overdue && (
-            <IconAlertCircle size="small" style={{ color: "var(--semi-color-danger)" }} />
-          )}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          {contact ? (
-            <>
-              <Avatar userId={contact.id} size="small" />
-              <Text type="tertiary" size="small">
-                对接 {contact.name}
-              </Text>
-            </>
-          ) : (
-            <Text type="tertiary" size="small">
-              —
-            </Text>
-          )}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <ProgressBar value={task.progress} />
-          <Text
-            type="tertiary"
-            size="small"
-            style={{ fontVariantNumeric: "tabular-nums", width: 32, textAlign: "right" }}
-          >
-            {task.progress}%
-          </Text>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
-          <StatusBadge status={task.status} overdue={overdue} />
-          <Button
-            size="small"
-            icon={<IconUpload size="small" />}
-            onClick={() => setOpen((v) => !v)}
-          >
-            交付
-          </Button>
-        </div>
+    <div>
+      <div style={{ cursor: "pointer" }} onClick={() => setOpen((v) => !v)}>
+        <TaskCard task={task} />
       </div>
       <Collapsible isOpen={open}>
         <div style={{ paddingTop: 8 }}>

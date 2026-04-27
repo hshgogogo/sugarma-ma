@@ -3,6 +3,8 @@ import { AppShell } from "@/components/app-shell";
 import { projects, tasks, okrs, memberMap, members, isOverdue } from "@/lib/mock";
 import { ProgressBar, StatusBadge, PriorityBadge } from "@/components/status";
 import { Avatar } from "@/components/avatar";
+import { GanttChart } from "@/components/gantt";
+import type { GanttTask } from "@/components/gantt";
 import { useCurrentUser } from "@/lib/role-context";
 import { Card, Button, Select, Table, Typography, Empty, Tag, Space } from "@douyinfe/semi-ui";
 import { IconArrowLeft, IconLock, IconPlus, IconEdit, IconDelete } from "@douyinfe/semi-icons";
@@ -31,6 +33,25 @@ function ProjectDetail() {
   const canEdit = role === "Admin" || project.ownerId === currentUserId;
   const projectOkrs = okrs.filter((o) => o.projectId === project.id);
   const pTasks = useMemo(() => tasks.filter((t) => t.projectId === project.id), [project.id]);
+
+  const ganttTasks = useMemo<GanttTask[]>(
+    () =>
+      pTasks.map((t) => {
+        const due = new Date(t.dueDate);
+        const start = new Date(due);
+        start.setDate(start.getDate() - Math.max(7, Math.round((100 - t.progress) * 0.2)));
+        return {
+          id: t.id,
+          title: t.title,
+          startDate: start,
+          endDate: due,
+          progress: t.progress,
+          status: t.status,
+          assigneeName: memberMap[t.assigneeId]?.name,
+        };
+      }),
+    [pTasks],
+  );
 
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterAssignee, setFilterAssignee] = useState<string>("all");
@@ -348,6 +369,10 @@ function ProjectDetail() {
             size="small"
             empty={<Empty description="暂无符合条件的任务" />}
           />
+        </Card>
+
+        <Card title="甘特图" style={{ borderRadius: 8 }}>
+          <GanttChart tasks={ganttTasks} />
         </Card>
       </div>
     </AppShell>
