@@ -1,0 +1,27 @@
+# Ralph 进度日志
+
+## Codebase Patterns
+- 使用 `tsx` 而非 `ts-node` 运行 TypeScript 后端（ts-node 在 Node16 moduleResolution 下无法解析 `.js` 扩展名 import）
+- Express 路由按领域拆分为独立文件：`routes/auth.ts`、`routes/dashboard.ts`、`routes/projects.ts`、`routes/tasks.ts`、`routes/admin.ts`、`routes/feishu.ts`
+- 在 `src/types/index.ts` 中集中定义类型，所有模块通过 `../types/index.js` 导入
+- Mock 数据集中在 `src/data/mock.ts`，方便后续 US-005 联调时替换为真实 API
+- 环境变量 `MOCK_MODE` 默认为 `true`，设为 `"false"` 切换到真实飞书模式
+
+---
+
+## 2026-04-26 23:15 - US-001
+- 搭建了 Node.js + Express 独立后端框架，采用模块化 src/ 目录结构
+- 实现了所有 PRD 定义的核心 API 路由：GET /api/me、GET /api/dashboard/personal、GET /api/projects/:id、POST /api/tasks/:id/deliveries、GET /api/admin/tasks、POST /api/feishu/events
+- 支持 MOCK_MODE 环境变量切换
+- 所有端点冒烟测试通过，typecheck 通过
+- 更改的文件：
+  - 新增: backend/src/app.ts, src/server.ts, src/types/index.ts, src/data/mock.ts, src/middleware/mockMode.ts, src/routes/auth.ts, src/routes/dashboard.ts, src/routes/projects.ts, src/routes/tasks.ts, src/routes/admin.ts, src/routes/feishu.ts
+  - 修改: backend/package.json (添加 start/typecheck 脚本), backend/tsconfig.json (include 改为 src)
+  - 删除: backend/server.ts (移至 src/server.ts)
+  - 新增: backend/.env.example
+- **未来迭代的学习：**
+  - ts-node 无法处理 Node16 moduleResolution + `.js` 扩展名 import，改用 tsx
+  - 路由按领域分文件，app.ts 只负责挂载中间件和路由
+  - MOCK_MODE 中间件已预留，US-005/006 时需要实现真实模式逻辑
+  - 当前 mock 数据是不可变的（const 数组），US-005 需要 CRUD 时需改为可变存储
+---

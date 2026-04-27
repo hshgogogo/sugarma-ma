@@ -25,4 +25,8 @@ app.use('/api/tasks', tasksRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/feishu', feishuRoutes)
 
+app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  res.status(500).json({ success: false, error: err.message ?? 'Internal server error' })
+})
+
 export default app

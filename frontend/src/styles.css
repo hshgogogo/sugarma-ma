@@ -1,0 +1,149 @@
+@import "tailwindcss" source(none);
+@source "../src";
+
+/*
+ * 飞书 OKR 工作台设计系统
+ * Semi UI 处理所有组件样式
+ * Tailwind 仅保留 utility class 用于布局辅助
+ */
+
+@layer base {
+  * {
+    border-color: var(--semi-color-border);
+  }
+
+  html,
+  body {
+    background-color: var(--semi-color-bg-0);
+    color: var(--semi-color-text-0);
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+      "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-feature-settings:
+      "tnum" on,
+      "cv11" on;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+/* 工作台密集信息：紧凑表格行 */
+@layer components {
+  .kpi-num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* ==============================================
+   飞书风格 Semi UI 样式补丁
+   ============================================== */
+
+/* --- 侧边栏：飞书深色风格 --- */
+.app-sidebar .semi-navigation {
+  background-color: transparent !important;
+  border-right: none !important;
+  transition: width 0.2s ease;
+}
+
+.app-sidebar .semi-navigation-item-text {
+  font-size: 14px !important;
+  color: rgba(255, 255, 255, 0.90) !important;
+}
+
+.app-sidebar .semi-navigation-item {
+  color: rgba(255, 255, 255, 0.55) !important;
+}
+
+.app-sidebar .semi-navigation-item:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: rgba(255, 255, 255, 0.90) !important;
+}
+
+.app-sidebar .semi-navigation-item:hover .semi-navigation-item-text {
+  color: rgba(255, 255, 255, 0.90) !important;
+}
+
+.semi-navigation-item-selected .semi-navigation-item-text {
+  font-weight: 600 !important;
+  color: rgba(255, 255, 255, 0.95) !important;
+}
+
+.app-sidebar .semi-navigation-item-selected {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  color: rgba(255, 255, 255, 0.95) !important;
+}
+
+.app-sidebar .semi-navigation-item-selected .semi-navigation-item-text {
+  color: rgba(255, 255, 255, 0.95) !important;
+}
+
+/* Collapse button in dark sidebar */
+.app-sidebar .semi-navigation-collapse-btn {
+  color: rgba(255, 255, 255, 0.55) !important;
+}
+
+.app-sidebar .semi-navigation-collapse-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: rgba(255, 255, 255, 0.90) !important;
+}
+
+/* 侧边栏折叠时的宽度过渡 */
+.semi-layout-sider {
+  transition: width 0.2s ease;
+}
+
+/* --- 顶部栏 --- */
+.app-header .semi-navigation {
+  border-bottom: none !important;
+}
+
+/* 面包屑飞书风格 */
+.semi-breadcrumb {
+  font-size: 13px;
+}
+
+/* --- 卡片飞书风格 --- */
+.semi-card {
+  border-radius: 8px !important;
+  transition: box-shadow 0.2s ease;
+}
+
+/* 表格行悬停效果 */
+.semi-table-row-hover .semi-table-td {
+  background-color: var(--semi-color-fill-0) !important;
+}
+
+/* --- 搜索框飞书化 --- */
+.semi-input-wrapper-small {
+  border-radius: 6px;
+}
+
+/* --- Tooltip 飞书风格 --- */
+.semi-tooltip-wrapper {
+  font-size: 12px;
+}
+
+/* --- 滚动条美化 --- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--semi-color-fill-1);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--semi-color-fill-2);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
