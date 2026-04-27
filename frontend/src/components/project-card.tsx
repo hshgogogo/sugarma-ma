@@ -1,18 +1,18 @@
 import { Card, Typography } from "@douyinfe/semi-ui";
 import { Avatar } from "./avatar";
 import { ProgressBar } from "./status";
-import { tasks, memberMap, isOverdue } from "@/lib/mock";
-import type { Project } from "@/lib/types";
+import type { Project, Member, Task } from "@/lib/types";
+import { isOverdue } from "@/lib/mock";
 
 const { Text } = Typography;
 
 interface ProjectCardProps {
   project: Project;
+  owner: Member;
+  tasks: Task[];
 }
 
-export function ProjectCard({ project }: ProjectCardProps) {
-  const owner = memberMap[project.ownerId];
-  const pTasks = tasks.filter((t) => t.projectId === project.id);
+export function ProjectCard({ project, owner, tasks: pTasks }: ProjectCardProps) {
   const avg = pTasks.length
     ? Math.round(pTasks.reduce((s, t) => s + t.progress, 0) / pTasks.length)
     : 0;

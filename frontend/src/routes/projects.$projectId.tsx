@@ -1,17 +1,26 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
-import { projects, tasks, okrs, memberMap, members, isOverdue } from "@/lib/mock";
+import { isOverdue } from "@/lib/mock";
 import { ProgressBar, StatusBadge, PriorityBadge } from "@/components/status";
 import { Avatar } from "@/components/avatar";
 import { GanttChart } from "@/components/gantt";
 import type { GanttTask } from "@/components/gantt";
 import { useCurrentUser } from "@/lib/role-context";
-import { Card, Button, Select, Table, Typography, Empty, Tag, Space } from "@douyinfe/semi-ui";
+import { fetchProject } from "@/lib/api";
+import { Card, Button, Select, Table, Typography, Empty, Tag, Space, Spin } from "@douyinfe/semi-ui";
 import { IconArrowLeft, IconLock, IconPlus, IconEdit, IconDelete } from "@douyinfe/semi-icons";
-import { useMemo, useState } from "react";
-import type { TaskStatus } from "@/lib/types";
+import { useMemo, useState, useEffect } from "react";
+import type { TaskStatus, Task, Project, Member, OKR } from "@/lib/types";
 
 const { Title, Text } = Typography;
+
+interface ProjectDetailData {
+  project: Project;
+  owner: Member;
+  avgProgress: number;
+  tasks: Task[];
+  okrs: OKR[];
+}
 
 export const Route = createFileRoute("/projects/$projectId")({
   component: ProjectDetail,
@@ -26,14 +35,57 @@ export const Route = createFileRoute("/projects/$projectId")({
 
 function ProjectDetail() {
   const { projectId } = Route.useParams();
-  const { currentUserId, role } = useCurrentUser();
-  const project = projects.find((p) => p.id === projectId);
-  if (!project) throw notFound();
+  const { currentUserId, role, members } = useCurrentUser();
+  const [data, setData] = useState<ProjectDetailData | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    fetchProject(projectId)
+      .then((d) => setData({ project: d, owner: d.owner, avgProgress: d.avgProgress, tasks: d.tasks, okrs: d.okrs }))
+      .catch((err) => {
+        if (err.message.includes("404")) throw notFound();
+        setError(err.message);
+      });
+  }, [projectId]);
+
+  if (error) {
+    return (
+      <AppShell>
+        <div style={{ padding: 24 }}>
+          <Empty description={`加载失败: ${error}`} />
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!data) {
+    return (
+      <AppShell>
+        <div style={{ padding: 48, textAlign: "center" }}>
+          <Spin size="large" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  const { project, owner, avgProgress, tasks: pTasks, okrs: projectOkrs } = data;
   const canEdit = role === "Admin" || project.ownerId === currentUserId;
-  const projectOkrs = okrs.filter((o) => o.projectId === project.id);
-  const pTasks = useMemo(() => tasks.filter((t) => t.projectId === project.id), [project.id]);
 
+  const memberMap = useMemo(() => Object.fromEntries(members.map((m) => [m.id, m])), [members]);
+
+  return <ProjectDetailInner project={project} owner={owner} avgProgress={avgProgress} pTasks={pTasks} projectOkrs={projectOkrs} canEdit={canEdit} members={members} memberMap={memberMap} />;
+}
+
+function ProjectDetailInner({ project, owner, avgProgress, pTasks, projectOkrs, canEdit, members, memberMap }: {
+  project: Project;
+  owner: Member;
+  avgProgress: number;
+  pTasks: Task[];
+  projectOkrs: OKR[];
+  canEdit: boolean;
+  members: Member[];
+  memberMap: Record<string, Member>;
+}) {
   const ganttTasks = useMemo<GanttTask[]>(
     () =>
       pTasks.map((t) => {
@@ -50,7 +102,7 @@ function ProjectDetail() {
           assigneeName: memberMap[t.assigneeId]?.name,
         };
       }),
-    [pTasks],
+    [pTasks, memberMap],
   );
 
   const [filterStatus, setFilterStatus] = useState<string>("all");
@@ -62,16 +114,11 @@ function ProjectDetail() {
     return true;
   });
 
-  const avg = pTasks.length
-    ? Math.round(pTasks.reduce((s, t) => s + t.progress, 0) / pTasks.length)
-    : 0;
-  const owner = memberMap[project.ownerId];
-
   const taskColumns = [
     {
       title: "任务",
       dataIndex: "title",
-      render: (_: string, t: (typeof tasks)[number]) => (
+      render: (_: string, t: Task) => (
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <PriorityBadge p={t.priority} />
           <Text style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -86,14 +133,14 @@ function ProjectDetail() {
       render: (assigneeId: string) => (
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <Avatar userId={assigneeId} size="small" />
-          <Text size="small">{memberMap[assigneeId].name}</Text>
+          <Text size="small">{memberMap[assigneeId]?.name ?? "未知"}</Text>
         </div>
       ),
     },
     {
       title: "截止",
       dataIndex: "dueDate",
-      render: (dueDate: string, t: (typeof tasks)[number]) => {
+      render: (dueDate: string, t: Task) => {
         const overdue = isOverdue(dueDate, t.status);
         return (
           <Text
@@ -127,7 +174,7 @@ function ProjectDetail() {
     {
       title: "状态",
       dataIndex: "status",
-      render: (status: string, t: (typeof tasks)[number]) => {
+      render: (status: string, t: Task) => {
         const overdue = isOverdue(t.dueDate, t.status);
         return <StatusBadge status={status as TaskStatus} overdue={overdue} />;
       },
@@ -144,7 +191,7 @@ function ProjectDetail() {
               </Space>
             ),
           },
-        ]
+      ]
       : []),
   ];
 
@@ -226,10 +273,10 @@ function ProjectDetail() {
                   letterSpacing: "-0.02em",
                 }}
               >
-                {avg}%
+                {avgProgress}%
               </div>
               <div style={{ width: 128, marginTop: 4 }}>
-                <ProgressBar value={avg} />
+                <ProgressBar value={avgProgress} />
               </div>
             </div>
           </div>

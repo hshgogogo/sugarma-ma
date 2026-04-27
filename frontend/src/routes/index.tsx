@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
 import { useCurrentUser } from "@/lib/role-context";
-import { tasks, isOverdue } from "@/lib/mock";
 import { TaskCard } from "@/components/task-card";
 import { Card, Button, Input, Empty, Typography, Tag, Collapsible } from "@douyinfe/semi-ui";
 import { feishuModal, feishuToast } from "@/lib/feishu-ui";
 import { IconFile } from "@douyinfe/semi-icons";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { fetchDashboard, submitDelivery } from "@/lib/api";
+import { isOverdue, memberMap, projectMap } from "@/lib/mock";
+import type { Task } from "@/lib/types";
 
 const { Title, Text } = Typography;
 
@@ -16,15 +18,34 @@ export const Route = createFileRoute("/")({
 
 function PersonalDashboard() {
   const { currentUserId } = useCurrentUser();
-  const my = useMemo(() => tasks.filter((t) => t.assigneeId === currentUserId), [currentUserId]);
+  const [data, setData] = useState<{ stats: { total: number; done: number; doing: number; overdue: number }; tasks: Task[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    fetchDashboard()
+      .then(setData)
+      .catch((err) => setError(err.message));
+  }, []);
+
+  const my = data?.tasks.filter((t) => t.assigneeId === currentUserId) ?? [];
   const stats = useMemo(() => {
+    if (data?.stats) return data.stats;
     const total = my.length;
     const done = my.filter((t) => t.status === "done").length;
     const doing = my.filter((t) => t.status === "doing").length;
     const overdue = my.filter((t) => isOverdue(t.dueDate, t.status)).length;
     return { total, done, doing, overdue };
-  }, [my]);
+  }, [data, my]);
+
+  if (error) {
+    return (
+      <AppShell>
+        <div style={{ padding: 24 }}>
+          <Empty description={`加载失败: ${error}`} />
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>
@@ -115,13 +136,17 @@ function KPI({
   );
 }
 
-function TaskCardWrapper({ task }: { task: (typeof tasks)[number] }) {
+function TaskCardWrapper({ task }: { task: Task }) {
   const [open, setOpen] = useState(false);
+  const assignee = memberMap[task.assigneeId];
+  const project = projectMap[task.projectId];
+
+  if (!assignee || !project) return null;
 
   return (
     <div>
       <div style={{ cursor: "pointer" }} onClick={() => setOpen((v) => !v)}>
-        <TaskCard task={task} />
+        <TaskCard task={task} assignee={assignee} project={project} />
       </div>
       <Collapsible isOpen={open}>
         <div style={{ paddingTop: 8 }}>
@@ -132,7 +157,7 @@ function TaskCardWrapper({ task }: { task: (typeof tasks)[number] }) {
   );
 }
 
-function DeliverPanel({ task }: { task: (typeof tasks)[number] }) {
+function DeliverPanel({ task }: { task: Task }) {
   return (
     <Card style={{ backgroundColor: "var(--semi-color-fill-0)", borderRadius: 6 }}>
       <div>
@@ -199,12 +224,28 @@ function DeliverPanel({ task }: { task: (typeof tasks)[number] }) {
         style={{ display: "flex", gap: 8, marginTop: 10 }}
         onSubmit={async (e) => {
           e.preventDefault();
+          const form = e.currentTarget;
+          const urlInput = form.querySelector<HTMLInputElement>('input[placeholder*="链接"]');
+          const noteInput = form.querySelector<HTMLInputElement>('input[placeholder="说明"]');
+          const url = urlInput?.value ?? "";
+          const note = noteInput?.value ?? "";
+
+          if (!url) {
+            await feishuToast("请输入交付物链接", "error");
+            return;
+          }
+
           const result = await feishuModal("提交交付物", "确认提交此交付物？", [
             { text: "取消" },
             { text: "提交", color: "#1456f0" },
           ]);
           if (result.confirm) {
-            await feishuToast("交付物已提交", "success");
+            try {
+              await submitDelivery(task.id, url, note);
+              await feishuToast("交付物已提交", "success");
+            } catch (err) {
+              await feishuToast(`提交失败: ${err instanceof Error ? err.message : "未知错误"}`, "error");
+            }
           }
         }}
       >

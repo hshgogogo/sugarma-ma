@@ -1,11 +1,11 @@
 import { Router } from 'express'
-import { mockUser } from '../data/mock.js'
+import { mockUser, memberMap, members } from '../data/mock.js'
 import { exchangeCodeForUserInfo } from '../services/feishu.js'
 
 const router = Router()
 
 router.get('/me', (_req, res) => {
-  res.json(mockUser)
+  res.json({ success: true, data: { ...mockUser, members } })
 })
 
 interface FeishuLoginBody {

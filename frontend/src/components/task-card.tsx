@@ -1,20 +1,20 @@
-import { Card, Tag, Typography } from "@douyinfe/semi-ui";
+import { Card, Typography } from "@douyinfe/semi-ui";
 import { IconCalendar, IconAlertCircle } from "@douyinfe/semi-icons";
 import { Avatar } from "./avatar";
 import { StatusBadge, PriorityBadge, ProgressBar } from "./status";
-import { memberMap, projectMap, isOverdue } from "@/lib/mock";
-import type { Task } from "@/lib/types";
+import { isOverdue } from "@/lib/mock";
+import type { Task, Member, Project } from "@/lib/types";
 
 const { Text } = Typography;
 
 interface TaskCardProps {
   task: Task;
+  assignee: Member;
+  project: Pick<Project, "code" | "name">;
 }
 
-export function TaskCard({ task }: TaskCardProps) {
+export function TaskCard({ task, assignee, project }: TaskCardProps) {
   const overdue = isOverdue(task.dueDate, task.status);
-  const assignee = memberMap[task.assigneeId];
-  const project = projectMap[task.projectId];
 
   return (
     <Card
