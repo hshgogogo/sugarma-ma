@@ -5,6 +5,7 @@ import { tasks, projectMap, isOverdue, memberMap } from "@/lib/mock";
 import { StatusBadge, PriorityBadge, ProgressBar } from "@/components/status";
 import { Avatar } from "@/components/avatar";
 import { Card, Button, Input, Empty, Typography, Tag, Collapsible } from "@douyinfe/semi-ui";
+import { feishuModal, feishuToast } from "@/lib/feishu-ui";
 import {
   IconUpload,
   IconExternalOpen,
@@ -322,9 +323,15 @@ function DeliverPanel({ task }: { task: (typeof tasks)[number] }) {
       </div>
       <form
         style={{ display: "flex", gap: 8, marginTop: 10 }}
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          alert("提交交付物（演示）— 实际会调用 POST /api/tasks/:id/deliveries");
+          const result = await feishuModal("提交交付物", "确认提交此交付物？", [
+            { text: "取消" },
+            { text: "提交", color: "#1456f0" },
+          ]);
+          if (result.confirm) {
+            await feishuToast("交付物已提交", "success");
+          }
         }}
       >
         <Input placeholder="粘贴交付物链接（飞书文档 / 知识库 / 附件）" style={{ flex: 1 }} />
