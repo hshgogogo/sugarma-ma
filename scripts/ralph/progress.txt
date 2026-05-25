@@ -23,8 +23,11 @@
 - 飞书相关 API 路由集中在 `backend/src/routes/feishu.ts`，现有会议室接口在该路由中扩展。
 - 会议室忙闲看板 HTTP API 为 `GET /api/feishu/meeting-room-schedule`；路由层只做 `date`、`query`、`forceRefresh` 解析和响应包装，矩阵业务逻辑留在 calendar service。
 - 前端 API：统一从 `frontend/src/lib/api.ts` 扩展调用函数。
+- 前端本地浏览器默认 API base 为 `http://localhost:4000/api`；`VITE_API_BASE` 可覆盖，不要假设 TanStack Start dev 下 `/api` 一定会被 Vite proxy 接管。
 - 前端 API 查询参数优先用 `URLSearchParams` 构造；可选搜索词先 `trim()`，布尔开关只在 `true` 时传字符串参数。
 - 前端类型：`frontend/src/lib/types.ts` 需要和后端响应结构保持同步。
+- Semi UI 全量导入会触发 Prism TSX 语言加载；`frontend/src/routes/__root.tsx` 需要先注册 `prism-jsx` 和 `prism-typescript`，避免 dev hydration 前抛错。
+- `RoleProvider` 会把 `/me` 返回的当前用户 role 同步回 members 中的同 id 成员，避免 mock/session role 被 members 里的旧 role 覆盖。
 - 管理员任务弹窗在 `frontend/src/routes/admin.tsx`。
 - 项目详情任务弹窗在 `frontend/src/routes/projects.$projectId.tsx`。
 - 共享 UI 组件优先放在 `frontend/src/components/`，避免管理员工作台和项目详情页重复实现。
@@ -158,4 +161,20 @@
   - 管理员弹窗的非会议布局依赖 `isMeeting` 分支；只应在 meeting 分支里插入看板或扩大 Modal 宽度。
   - 本地前端默认 API base 是 `http://localhost:4100/api`，浏览器联调需要 4100 后端或显式配置 `VITE_API_BASE`。
   - 当前 dev 页面会因 Prism TSX 语言依赖缺失阻断 hydration；浏览器验证时可临时补齐 Prism 语言对象，业务代码本轮不应为这个 dev-only 问题扩大范围。
+---
+## 2026-05-25 20:40 - US-008
+- 针对 Validator notes 修复管理员页本地浏览器初始化：前端本地 API 默认改为 `http://localhost:4000/api`，`RoleProvider` 将 `/me` 当前用户角色同步进 members，root 路由先注册 Semi 依赖的 Prism JSX/TypeScript 语言。
+- 重新验证管理员工作台可进入，底部导航显示“管理”，页面发出 `/api/me`、`/api/admin/tasks`、`/api/projects`、`/api/admin/members` 且均返回 200。
+- 用 Playwright CLI 验证：普通任务弹窗无会议室忙闲看板；切换为会议后看板出现并位于“会议室”和“飞书文档 / PRD 链接”之间；开始/结束时间改为 `2026-05-26T10:00` 到 `2026-05-26T11:00` 后，看板请求 `date=2026-05-26` 并高亮 2 个 30 分钟 slot。
+- 已运行 `cd frontend && npm run typecheck`、`cd frontend && npm run lint`，通过。
+- 更改的文件
+  - `frontend/src/lib/api.ts`
+  - `frontend/src/lib/role-context.tsx`
+  - `frontend/src/routes/__root.tsx`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - TanStack Start dev server 会把 `/api/*` 当成前端路由处理并返回 404；本地浏览器联调应使用显式后端 origin 或配置 `VITE_API_BASE`。
+  - Semi UI 的 Chat/CodeHighlight 依赖 Prism TSX，但预打包顺序不会自动先加载 `prism-typescript`；不要删除 root 里的 Prism 语言 side-effect imports。
+  - mock `/api/me` 可能出现 `data.role` 与 members 中当前用户 role 不一致；前端权限判断应以 `/me` 当前用户身份为准后再写入 context。
 ---

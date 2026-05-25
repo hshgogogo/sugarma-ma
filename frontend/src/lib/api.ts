@@ -1,6 +1,11 @@
 import type { Task, Project, Member, OKR, MeetingRoomAvailabilityBoard } from "./types";
 
-const BASE = "/api";
+const BASE =
+  import.meta.env.VITE_API_BASE ||
+  (typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+    ? "http://localhost:4000/api"
+    : "/api");
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${url}`, {

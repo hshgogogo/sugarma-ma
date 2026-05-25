@@ -15,6 +15,11 @@ interface RoleCtx {
 
 const Ctx = createContext<RoleCtx | null>(null);
 
+function membersWithCurrentRole(members: Member[] | undefined, id: string, role: Role): Member[] {
+  if (!members) return [];
+  return members.map((member) => (member.id === id ? { ...member, role } : member));
+}
+
 export function RoleProvider({ children }: { children: ReactNode }) {
   const [currentUserId, setCurrentUserId] = useState("u1");
   const [members, setMembers] = useState<Member[]>([]);
@@ -25,8 +30,9 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     fetchMe()
       .then((data) => {
+        const role = data.role as Role;
         setCurrentUserId(data.id);
-        if (data.members) setMembers(data.members);
+        if (data.members) setMembers(membersWithCurrentRole(data.members, data.id, role));
       })
       .catch(() => {})
       .finally(() => setAuthLoading(false));
@@ -56,9 +62,10 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     };
   }, [isFeishu]);
 
+  const currentMember = members.find((m) => m.id === currentUserId) ?? null;
   const role = feishuUser
     ? mapFeishuUserToRole(feishuUser)
-    : members.find((m) => m.id === currentUserId)?.role ?? "TaskOwner";
+    : currentMember?.role ?? "TaskOwner";
 
   return (
     <Ctx.Provider value={{ currentUserId, setCurrentUserId, role, members, feishuUser, isFeishu, authLoading }}>

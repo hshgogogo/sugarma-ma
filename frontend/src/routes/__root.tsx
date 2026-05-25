@@ -1,4 +1,6 @@
 import { Outlet, createRootRoute, HeadContent, Scripts, Link } from "@tanstack/react-router";
+import "prismjs/components/prism-jsx.js";
+import "prismjs/components/prism-typescript.js";
 import appCss from "../styles.css?url";
 import { RoleProvider } from "@/lib/role-context";
 import { Button, Typography } from "@douyinfe/semi-ui";
