@@ -1,4 +1,5 @@
 import { Outlet, createRootRoute, HeadContent, Scripts, Link } from "@tanstack/react-router";
+import "prismjs";
 import "prismjs/components/prism-jsx.js";
 import "prismjs/components/prism-typescript.js";
 import appCss from "../styles.css?url";

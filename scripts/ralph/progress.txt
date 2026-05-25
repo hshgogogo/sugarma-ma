@@ -26,7 +26,7 @@
 - 前端本地浏览器默认 API base 为 `http://localhost:4000/api`；`VITE_API_BASE` 可覆盖，不要假设 TanStack Start dev 下 `/api` 一定会被 Vite proxy 接管。
 - 前端 API 查询参数优先用 `URLSearchParams` 构造；可选搜索词先 `trim()`，布尔开关只在 `true` 时传字符串参数。
 - 前端类型：`frontend/src/lib/types.ts` 需要和后端响应结构保持同步。
-- Semi UI 全量导入会触发 Prism TSX 语言加载；`frontend/src/routes/__root.tsx` 需要先注册 `prism-jsx` 和 `prism-typescript`，避免 dev hydration 前抛错。
+- Semi UI 全量导入会触发 Prism TSX 语言加载；`frontend/src/routes/__root.tsx` 必须先导入 `prismjs` core，再导入 `prism-jsx` 和 `prism-typescript` side effects，否则 SSR 会出现 `Prism is not defined`。
 - `RoleProvider` 会把 `/me` 返回的当前用户 role 同步回 members 中的同 id 成员，避免 mock/session role 被 members 里的旧 role 覆盖。
 - 管理员任务弹窗在 `frontend/src/routes/admin.tsx`。
 - 项目详情任务弹窗在 `frontend/src/routes/projects.$projectId.tsx`。
@@ -177,4 +177,17 @@
   - TanStack Start dev server 会把 `/api/*` 当成前端路由处理并返回 404；本地浏览器联调应使用显式后端 origin 或配置 `VITE_API_BASE`。
   - Semi UI 的 Chat/CodeHighlight 依赖 Prism TSX，但预打包顺序不会自动先加载 `prism-typescript`；不要删除 root 里的 Prism 语言 side-effect imports。
   - mock `/api/me` 可能出现 `data.role` 与 members 中当前用户 role 不一致；前端权限判断应以 `/me` 当前用户身份为准后再写入 context。
+---
+## 2026-05-25 21:03 - US-008
+- 修复 Validator 反馈的管理员页 500：在 root 路由中先导入 `prismjs` core，再加载 `prism-jsx` 和 `prism-typescript`，避免 SSR 执行语言包时找不到全局 Prism。
+- 用 agent-browser 重新验证管理员工作台：页面可打开；普通任务弹窗不显示会议室忙闲看板；切换为会议后看板显示在会议室字段和飞书文档 / PRD 链接之间；将时间改为 `2026-05-26T10:00` 到 `2026-05-26T11:00` 后，看板日期同步为 `2026-05-26` 且高亮 2 个 slot；切回普通任务后看板消失。
+- 已运行 `cd frontend && npm run typecheck`、`cd frontend && npm run lint`，通过。
+- 更改的文件
+  - `frontend/src/routes/__root.tsx`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - Prism 语言包是 side-effect 模块，SSR 中必须保证 `prismjs` core 先执行；只导入 `prism-jsx`/`prism-typescript` 会触发 `ReferenceError: Prism is not defined`。
+  - agent-browser 可直接用 `eval` 检查 `.meeting-room-availability-slot.is-selected` 数量，验证时间范围高亮比截图更稳定。
+  - 本地 5173 端口可能被不可访问的旧 Vite 进程占用；确认不可访问后可让 Vite 自动落到 8080，再用该实际 URL 验证。
 ---
