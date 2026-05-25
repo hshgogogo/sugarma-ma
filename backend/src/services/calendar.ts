@@ -145,6 +145,7 @@ export interface MeetingRoomSearchInput {
 export interface MeetingRoomAvailabilityInput {
   date: string
   query?: string
+  forceRefresh?: boolean
 }
 
 interface AvailabilitySlotWindow {
@@ -158,6 +159,14 @@ interface BusyRange {
   startMs: number
   endMs: number
 }
+
+interface MeetingRoomAvailabilityCacheEntry {
+  expiresAtMs: number
+  board: MeetingRoomAvailabilityBoard
+}
+
+const MEETING_ROOM_AVAILABILITY_CACHE_TTL_MS = 60_000
+const meetingRoomAvailabilityCache = new Map<string, MeetingRoomAvailabilityCacheEntry>()
 
 function requestTimeout(): AbortSignal {
   const timeout = Number(process.env.FEISHU_REQUEST_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS)
@@ -688,14 +697,38 @@ async function listRoomBusyRanges(roomId: string, start: string, end: string): P
   })
 }
 
-export async function getMeetingRoomAvailabilityBoard(
+function normalizeScheduleQuery(query?: string): string {
+  return query?.trim() ?? ''
+}
+
+function meetingRoomAvailabilityCacheKey(date: string, query: string): string {
+  return `${date}:${query.toLowerCase()}`
+}
+
+function cloneMeetingRoomAvailabilityBoard(
+  board: MeetingRoomAvailabilityBoard,
+  cached: boolean,
+): MeetingRoomAvailabilityBoard {
+  return {
+    ...board,
+    cached,
+    rooms: board.rooms.map((room) => ({
+      ...room,
+      slots: room.slots.map((slot) => ({ ...slot })),
+    })),
+  }
+}
+
+async function buildMeetingRoomAvailabilityBoard(
   input: MeetingRoomAvailabilityInput,
 ): Promise<MeetingRoomAvailabilityBoard> {
   const date = validateScheduleDate(input.date)
   const slots = buildAvailabilitySlots(date)
-  const rooms = await listMeetingRoomDirectory(input.query)
+  const query = normalizeScheduleQuery(input.query)
+  const rooms = await listMeetingRoomDirectory(query || undefined)
   const rangeStart = scheduleDateTime(date, '09:00')
   const rangeEnd = scheduleDateTime(date, '22:00')
+  const cacheExpiresAt = new Date(Date.now() + MEETING_ROOM_AVAILABILITY_CACHE_TTL_MS).toISOString()
 
   if (process.env.MOCK_MODE !== 'false') {
     return {
@@ -704,7 +737,7 @@ export async function getMeetingRoomAvailabilityBoard(
       rangeEnd,
       slotMinutes: 30,
       cached: false,
-      cacheExpiresAt: new Date().toISOString(),
+      cacheExpiresAt,
       rooms: rooms.map((room): MeetingRoomAvailabilityRoom => ({
         roomId: room.roomId,
         roomName: room.roomName,
@@ -746,7 +779,7 @@ export async function getMeetingRoomAvailabilityBoard(
     rangeEnd,
     slotMinutes: 30,
     cached: false,
-    cacheExpiresAt: new Date().toISOString(),
+    cacheExpiresAt,
     rooms: rooms.map((room): MeetingRoomAvailabilityRoom => {
       const ranges = rangesByRoomId.get(room.roomId)
       return {
@@ -769,6 +802,32 @@ export async function getMeetingRoomAvailabilityBoard(
       }
     }),
   }
+}
+
+export async function getMeetingRoomAvailabilityBoard(
+  input: MeetingRoomAvailabilityInput,
+): Promise<MeetingRoomAvailabilityBoard> {
+  const date = validateScheduleDate(input.date)
+  const query = normalizeScheduleQuery(input.query)
+  const cacheKey = meetingRoomAvailabilityCacheKey(date, query)
+  const now = Date.now()
+
+  if (!input.forceRefresh) {
+    const cached = meetingRoomAvailabilityCache.get(cacheKey)
+    if (cached && cached.expiresAtMs > now) {
+      return cloneMeetingRoomAvailabilityBoard(cached.board, true)
+    }
+    if (cached) meetingRoomAvailabilityCache.delete(cacheKey)
+  }
+
+  const board = await buildMeetingRoomAvailabilityBoard({ date, query: query || undefined })
+  const expiresAtMs = Date.now() + MEETING_ROOM_AVAILABILITY_CACHE_TTL_MS
+  const cachedBoard = { ...board, cached: false, cacheExpiresAt: new Date(expiresAtMs).toISOString() }
+  meetingRoomAvailabilityCache.set(cacheKey, {
+    expiresAtMs,
+    board: cloneMeetingRoomAvailabilityBoard(cachedBoard, false),
+  })
+  return cloneMeetingRoomAvailabilityBoard(cachedBoard, false)
 }
 
 function meetingRoomReservationChanged(task: Task, previous?: Task): boolean {

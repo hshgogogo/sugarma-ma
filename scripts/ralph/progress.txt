@@ -19,6 +19,7 @@
 - 飞书会议室与日程能力集中在 `backend/src/services/calendar.ts`，新增会议室忙闲查询应优先复用该服务。
 - 会议室全天忙闲看板服务为 `getMeetingRoomAvailabilityBoard()`，通过飞书 `calendar/v4/freebusy/list` 按会议室查询整天忙闲，再映射为 30 分钟 slot。
 - 会议室忙闲查询需要限并发；当前使用 `FEISHU_MEETING_ROOM_SCHEDULE_CONCURRENCY`，默认 4、最大 8。
+- `getMeetingRoomAvailabilityBoard()` 内置 60 秒内存缓存，key 为日期和规范化搜索词；`forceRefresh` 只绕过看板缓存，会议任务保存校验仍应走 `findAvailableMeetingRooms()` 实时查询。
 - 飞书相关 API 路由集中在 `backend/src/routes/feishu.ts`，现有会议室接口在该路由中扩展。
 - 前端 API：统一从 `frontend/src/lib/api.ts` 扩展调用函数。
 - 前端类型：`frontend/src/lib/types.ts` 需要和后端响应结构保持同步。
@@ -66,4 +67,18 @@
   - `freebusy/list` 只能给出忙闲时间段，不提供可展示会议详情；看板 slot 默认保持 `canSeeDetail: false`。
   - 服务层当前只生成实时结果并返回 `cached: false`，60 秒缓存和 `forceRefresh` 应在后续 US-003 中围绕同一函数扩展。
   - 一次性 smoke 验证 `npx tsx -e` 需要包异步 IIFE；顶层 `await` 在当前 eval 输出格式下会失败。
+---
+
+## 2026-05-25 18:12 - US-003
+- 为 `getMeetingRoomAvailabilityBoard()` 增加 60 秒内存缓存，同一日期和搜索条件命中缓存时返回 `cached: true` 并保留 `cacheExpiresAt`。
+- 支持 `forceRefresh` 绕过缓存并重新构建会议室忙闲看板，同时回写新的缓存结果。
+- 保持会议任务保存路径不读取看板缓存；最终会议室校验仍通过现有实时查询函数执行。
+- 更改的文件
+  - `backend/src/services/calendar.ts`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - 看板缓存 key 需要用日期和 trim 后的搜索词生成，避免搜索框空格导致重复缓存。
+  - 返回缓存结果时复制 board/room/slot 对象，避免调用方意外修改内存缓存内容。
+  - `npx tsx -e` 动态导入本后端 TS 模块时导出可能挂在 `default` 上，smoke 检查需要先解包。
 ---
