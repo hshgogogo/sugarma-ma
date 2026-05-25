@@ -21,6 +21,7 @@
 - 会议室忙闲查询需要限并发；当前使用 `FEISHU_MEETING_ROOM_SCHEDULE_CONCURRENCY`，默认 4、最大 8。
 - `getMeetingRoomAvailabilityBoard()` 内置 60 秒内存缓存，key 为日期和规范化搜索词；`forceRefresh` 只绕过看板缓存，会议任务保存校验仍应走 `findAvailableMeetingRooms()` 实时查询。
 - 飞书相关 API 路由集中在 `backend/src/routes/feishu.ts`，现有会议室接口在该路由中扩展。
+- 会议室忙闲看板 HTTP API 为 `GET /api/feishu/meeting-room-schedule`；路由层只做 `date`、`query`、`forceRefresh` 解析和响应包装，矩阵业务逻辑留在 calendar service。
 - 前端 API：统一从 `frontend/src/lib/api.ts` 扩展调用函数。
 - 前端类型：`frontend/src/lib/types.ts` 需要和后端响应结构保持同步。
 - 管理员任务弹窗在 `frontend/src/routes/admin.tsx`。
@@ -81,4 +82,18 @@
   - 看板缓存 key 需要用日期和 trim 后的搜索词生成，避免搜索框空格导致重复缓存。
   - 返回缓存结果时复制 board/room/slot 对象，避免调用方意外修改内存缓存内容。
   - `npx tsx -e` 动态导入本后端 TS 模块时导出可能挂在 `default` 上，smoke 检查需要先解包。
+---
+
+## 2026-05-25 18:26 - US-004
+- 新增 `GET /api/feishu/meeting-room-schedule` 路由，支持 `date`、`query`、`forceRefresh` 查询参数。
+- 在 route 层校验 `date` 为真实 `YYYY-MM-DD` 日期，并将请求委托给 `getMeetingRoomAvailabilityBoard()` 返回统一 `success/data` 响应。
+- 查询异常时返回明确错误，不构造伪造可用状态；会议任务保存和最终会议室校验路径未修改。
+- 更改的文件
+  - `backend/src/routes/feishu.ts`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - 会议室忙闲看板 API 已可供前端统一 API 层封装，路径是 `/api/feishu/meeting-room-schedule`。
+  - 非法日期应在 route 层返回 400；不要依赖 UI 或服务层兜底来区分参数错误。
+  - 后端 smoke 可用临时 Express listener 请求新接口；mock mode 下无需真实飞书凭证即可验证响应结构。
 ---
