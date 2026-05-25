@@ -28,6 +28,7 @@
 - 管理员任务弹窗在 `frontend/src/routes/admin.tsx`。
 - 项目详情任务弹窗在 `frontend/src/routes/projects.$projectId.tsx`。
 - 共享 UI 组件优先放在 `frontend/src/components/`，避免管理员工作台和项目详情页重复实现。
+- 会议室忙闲看板尺寸由组件内列宽常量和 `frontend/src/styles.css` 中的状态 class 共同控制；调整列宽时要同步检查会议室名称列、slot label 和横向滚动表现。
 
 ## 2026-05-25 17:12 - US-001
 - 定义了会议室忙闲看板共享数据结构，包含 slot 状态 `available`、`occupied`、`unknown`，以及日期、时间范围、缓存状态和会议室行数据。
@@ -126,4 +127,19 @@
   - 会议室忙闲 UI 组件默认调用 `fetchMeetingRoomSchedule()`，也支持 `loadBoard` 注入，便于后续页面和测试复用。
   - 组件的搜索框内部做 300ms debounce；刷新按钮通过 `forceRefresh` 绕过后端 60 秒缓存。
   - 在这个 TanStack Start 前端里，临时 HTML 直接导入组件容易触发路由/SSR/hydration 干扰；后续浏览器验证优先接入真实页面或专用路由。
+---
+## 2026-05-25 19:36 - US-007
+- 完善了会议室忙闲看板的弹窗内样式：缩小会议室列和 30 分钟 slot 宽度、降低行高、稳定横向滚动和 sticky 列/表头表现。
+- 增强了 `available`、`occupied`、`unknown`、当前选择范围四类状态的视觉区分；当前选择改为蓝色描边，不覆盖原本忙闲底色。
+- 补齐错误状态和空状态的明确文案，区分“未找到会议室”和“有会议室但没有忙闲数据”的情况。
+- 已运行 `cd frontend && npm run typecheck`、`cd frontend && npm run lint`，通过。`agent-browser` CLI 当前不可用，改用 `npx playwright screenshot` 在桌面和移动视口验证临时看板 DOM 样式。
+- 更改的文件
+  - `frontend/src/components/meeting-room-availability-board.tsx`
+  - `frontend/src/styles.css`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - US-008/US-009 接入真实弹窗后，应继续复用同一个 `MeetingRoomAvailabilityBoard`，不要在页面里复制矩阵样式或状态图例。
+  - 当前选择范围用 `is-selected` 描边表达，状态底色仍来自 `is-available`、`is-occupied`、`is-unknown`；后续不要用选择态背景覆盖忙闲状态。
+  - TanStack Start dev server 会把项目根临时 HTML 当路由处理；需要静态预览时可通过 Vite 的 `/@fs/绝对路径` 访问临时文件。
 ---

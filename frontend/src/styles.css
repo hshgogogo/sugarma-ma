@@ -121,19 +121,20 @@
 
 .meeting-room-availability-board {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  padding: 12px;
+  padding: 10px;
   border: 1px solid var(--semi-color-border);
   border-radius: 8px;
   background: var(--semi-color-bg-0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
 .meeting-room-availability-toolbar {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -145,16 +146,20 @@
 
 .meeting-room-availability-actions {
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) auto;
-  gap: 8px;
-  width: min(320px, 100%);
+  grid-template-columns: minmax(132px, 1fr) auto;
+  gap: 6px;
+  width: min(288px, 100%);
   min-width: 0;
+}
+
+.meeting-room-availability-actions .semi-input-wrapper {
+  width: 100%;
 }
 
 .meeting-room-availability-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   flex-wrap: wrap;
 }
@@ -162,7 +167,7 @@
 .meeting-room-availability-legend {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   flex-wrap: wrap;
 }
@@ -180,19 +185,22 @@
 .meeting-room-availability-legend-dot {
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  flex: 0 0 auto;
+  border-radius: 2px;
   border: 1px solid transparent;
 }
 
 .meeting-room-availability-alert {
-  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+  padding: 7px 9px;
   border: 1px solid var(--semi-color-danger-light-active);
   border-radius: 6px;
   background: var(--semi-color-danger-light-default);
 }
 
 .meeting-room-availability-loading {
-  min-height: 96px;
+  min-height: 92px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -203,11 +211,12 @@
 }
 
 .meeting-room-availability-grid-wrap {
-  max-height: 320px;
+  max-height: 292px;
   overflow: auto;
   border: 1px solid var(--semi-color-border);
   border-radius: 6px;
   background: var(--semi-color-bg-0);
+  scrollbar-gutter: stable;
 }
 
 .meeting-room-availability-grid {
@@ -217,7 +226,7 @@
 
 .meeting-room-availability-row {
   display: grid;
-  min-height: 34px;
+  min-height: 30px;
   border-bottom: 1px solid var(--semi-color-border);
 }
 
@@ -229,7 +238,7 @@
   position: sticky;
   top: 0;
   z-index: 4;
-  min-height: 32px;
+  min-height: 28px;
 }
 
 .meeting-room-availability-room,
@@ -237,7 +246,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 6px;
   border-right: 1px solid var(--semi-color-border);
 }
 
@@ -246,8 +255,12 @@
   left: 0;
   z-index: 2;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   background: var(--semi-color-bg-0);
+}
+
+.meeting-room-availability-room-name {
+  max-width: 84px;
 }
 
 .meeting-room-availability-room-header {
@@ -261,7 +274,7 @@
 .meeting-room-availability-time {
   justify-content: center;
   color: var(--semi-color-text-2);
-  font-size: 12px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   background: var(--semi-color-fill-0);
 }
@@ -273,7 +286,8 @@
   min-width: 0;
   width: 100%;
   height: 100%;
-  padding: 0 4px;
+  min-height: 30px;
+  padding: 0 3px;
   border: 0;
   border-right: 1px solid var(--semi-color-border);
   border-radius: 0;
@@ -284,6 +298,9 @@
   color: var(--semi-color-text-0);
   background: transparent;
   box-sizing: border-box;
+  transition:
+    background-color 0.12s ease,
+    box-shadow 0.12s ease;
 }
 
 button.meeting-room-availability-slot {
@@ -298,38 +315,60 @@ button.meeting-room-availability-slot:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .meeting-room-availability-slot.is-available,
 .meeting-room-availability-legend-dot.is-available {
-  color: var(--semi-color-success);
-  background: var(--semi-color-success-light-default);
+  color: #137333;
+  background: #eef8f0;
   border-color: var(--semi-color-success-light-active);
 }
 
 .meeting-room-availability-slot.is-occupied,
 .meeting-room-availability-legend-dot.is-occupied {
-  color: var(--semi-color-danger);
-  background: var(--semi-color-danger-light-default);
+  color: #b42318;
+  background:
+    linear-gradient(0deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2)),
+    #fff1f0;
   border-color: var(--semi-color-danger-light-active);
 }
 
 .meeting-room-availability-slot.is-unknown,
 .meeting-room-availability-legend-dot.is-unknown {
   color: var(--semi-color-text-2);
-  background: var(--semi-color-fill-1);
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(148, 163, 184, 0.22) 0,
+      rgba(148, 163, 184, 0.22) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    var(--semi-color-fill-1);
   border-color: var(--semi-color-border);
 }
 
-.meeting-room-availability-slot.is-selected,
-.meeting-room-availability-legend-dot.is-selected {
+.meeting-room-availability-slot.is-selected {
   color: var(--semi-color-primary);
+  box-shadow:
+    inset 0 0 0 2px var(--semi-color-primary),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.meeting-room-availability-slot.is-selected .meeting-room-availability-slot-label {
+  font-weight: 600;
+}
+
+.meeting-room-availability-legend-dot.is-selected {
   background: var(--semi-color-primary-light-default);
+  border-color: var(--semi-color-primary);
   box-shadow: inset 0 0 0 2px var(--semi-color-primary);
 }
 
 .meeting-room-availability-row.is-selected-room .meeting-room-availability-room {
   background: var(--semi-color-primary-light-default);
+  box-shadow: inset 3px 0 0 var(--semi-color-primary);
 }
 
 .meeting-room-availability-slot.is-selected-room-slot:not(.is-selected) {
@@ -337,11 +376,21 @@ button.meeting-room-availability-slot:disabled {
 }
 
 .meeting-room-availability-empty {
-  min-height: 120px;
+  min-height: 112px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
+  padding: 10px;
+  border: 1px dashed var(--semi-color-border);
+  border-radius: 6px;
+  background: var(--semi-color-fill-0);
+}
+
+.meeting-room-availability-empty-content {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
 }
 
 @media (max-width: 640px) {

@@ -11,6 +11,8 @@ import type {
 } from "@/lib/types";
 
 const { Text } = Typography;
+const ROOM_COLUMN_WIDTH = 132;
+const SLOT_COLUMN_WIDTH = 44;
 
 type BoardLoader = (
   params: FetchMeetingRoomScheduleParams,
@@ -177,8 +179,10 @@ export function MeetingRoomAvailabilityBoard({
     () => selectionWindow(date, selectedStartAt, selectedEndAt),
     [date, selectedEndAt, selectedStartAt],
   );
-  const gridTemplateColumns = `148px repeat(${slots.length}, 56px)`;
+  const gridTemplateColumns = `${ROOM_COLUMN_WIDTH}px repeat(${slots.length}, ${SLOT_COLUMN_WIDTH}px)`;
   const cacheTime = formatCacheTime(board?.cacheExpiresAt);
+  const hasRooms = Boolean(board?.rooms.length);
+  const hasSlots = slots.length > 0;
 
   const handleRefresh = () => {
     forceNextRequest.current = true;
@@ -186,7 +190,10 @@ export function MeetingRoomAvailabilityBoard({
   };
 
   return (
-    <section className={classNames("meeting-room-availability-board", className)}>
+    <section
+      className={classNames("meeting-room-availability-board", className)}
+      aria-busy={loading}
+    >
       <div className="meeting-room-availability-toolbar">
         <div className="meeting-room-availability-title">
           <Text strong>{title}</Text>
@@ -253,9 +260,12 @@ export function MeetingRoomAvailabilityBoard({
       </div>
 
       {error ? (
-        <div className="meeting-room-availability-alert">
+        <div className="meeting-room-availability-alert" role="alert">
           <Text type="danger" size="small">
-            {error}
+            会议室忙闲加载失败：{error}
+          </Text>
+          <Text type="tertiary" size="small">
+            可继续编辑任务，保存时仍会实时校验会议室。
           </Text>
         </div>
       ) : null}
@@ -269,11 +279,11 @@ export function MeetingRoomAvailabilityBoard({
         </div>
       ) : null}
 
-      {board && slots.length > 0 ? (
+      {board && hasRooms && hasSlots ? (
         <div className="meeting-room-availability-grid-wrap">
           <div
             className="meeting-room-availability-grid"
-            style={{ minWidth: 148 + slots.length * 56 }}
+            style={{ minWidth: ROOM_COLUMN_WIDTH + slots.length * SLOT_COLUMN_WIDTH }}
           >
             <div
               className="meeting-room-availability-row meeting-room-availability-grid-header"
@@ -289,80 +299,90 @@ export function MeetingRoomAvailabilityBoard({
               ))}
             </div>
 
-            {board.rooms.length ? (
-              board.rooms.map((room) => {
-                const selectedRoom = room.roomId === selectedRoomId;
-                return (
-                  <div
-                    key={room.roomId}
-                    className={classNames(
-                      "meeting-room-availability-row",
-                      selectedRoom && "is-selected-room",
-                    )}
-                    style={{ gridTemplateColumns }}
-                  >
-                    <div className="meeting-room-availability-room" title={room.roomName}>
-                      <Text
-                        strong={selectedRoom}
-                        ellipsis={{ showTooltip: true }}
-                        style={{ maxWidth: 104 }}
-                      >
-                        {room.roomName}
+            {board.rooms.map((room) => {
+              const selectedRoom = room.roomId === selectedRoomId;
+              return (
+                <div
+                  key={room.roomId}
+                  className={classNames(
+                    "meeting-room-availability-row",
+                    selectedRoom && "is-selected-room",
+                  )}
+                  style={{ gridTemplateColumns }}
+                >
+                  <div className="meeting-room-availability-room" title={room.roomName}>
+                    <Text
+                      strong={selectedRoom}
+                      ellipsis={{ showTooltip: true }}
+                      className="meeting-room-availability-room-name"
+                    >
+                      {room.roomName}
+                    </Text>
+                    {room.capacity ? (
+                      <Text type="tertiary" size="small">
+                        {room.capacity}人
                       </Text>
-                      {room.capacity ? (
-                        <Text type="tertiary" size="small">
-                          {room.capacity}人
-                        </Text>
-                      ) : null}
-                    </div>
-                    {room.slots.map((slot) => {
-                      const meta = statusMeta[slot.status];
-                      const selectedSlot = isSlotSelected(slot, date, selection);
-                      const slotClassName = classNames(
-                        "meeting-room-availability-slot",
-                        meta.className,
-                        selectedSlot && "is-selected",
-                        selectedRoom && "is-selected-room-slot",
-                      );
-                      const content = (
-                        <span className="meeting-room-availability-slot-label">{meta.label}</span>
-                      );
-
-                      return (
-                        <Tooltip key={slot.start} content={slotTooltip(room, slot)}>
-                          {onRoomSelect ? (
-                            <button
-                              type="button"
-                              className={slotClassName}
-                              disabled={slot.status !== "available"}
-                              onClick={() => onRoomSelect(room)}
-                              aria-label={slotTooltip(room, slot)}
-                            >
-                              {content}
-                            </button>
-                          ) : (
-                            <div className={slotClassName} aria-label={slotTooltip(room, slot)}>
-                              {content}
-                            </div>
-                          )}
-                        </Tooltip>
-                      );
-                    })}
+                    ) : null}
                   </div>
-                );
-              })
-            ) : (
-              <div className="meeting-room-availability-empty">
-                <Empty description="未找到会议室" />
-              </div>
-            )}
+                  {room.slots.map((slot) => {
+                    const meta = statusMeta[slot.status];
+                    const selectedSlot = isSlotSelected(slot, date, selection);
+                    const slotClassName = classNames(
+                      "meeting-room-availability-slot",
+                      meta.className,
+                      selectedSlot && "is-selected",
+                      selectedRoom && "is-selected-room-slot",
+                    );
+                    const content = (
+                      <span className="meeting-room-availability-slot-label">{meta.label}</span>
+                    );
+
+                    return (
+                      <Tooltip key={slot.start} content={slotTooltip(room, slot)}>
+                        {onRoomSelect ? (
+                          <button
+                            type="button"
+                            className={slotClassName}
+                            disabled={slot.status !== "available"}
+                            onClick={() => onRoomSelect(room)}
+                            aria-label={slotTooltip(room, slot)}
+                          >
+                            {content}
+                          </button>
+                        ) : (
+                          <div className={slotClassName} aria-label={slotTooltip(room, slot)}>
+                            {content}
+                          </div>
+                        )}
+                      </Tooltip>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : null}
 
-      {board && slots.length === 0 ? (
+      {board && !hasRooms ? (
         <div className="meeting-room-availability-empty">
-          <Empty description="未找到会议室忙闲数据" />
+          <div className="meeting-room-availability-empty-content">
+            <Empty description={query.trim() ? "未找到匹配会议室" : "未找到会议室"} />
+            <Text type="tertiary" size="small">
+              {query.trim() ? "调整搜索条件或清空搜索后重试。" : "请刷新或稍后再试。"}
+            </Text>
+          </div>
+        </div>
+      ) : null}
+
+      {board && hasRooms && !hasSlots ? (
+        <div className="meeting-room-availability-empty">
+          <div className="meeting-room-availability-empty-content">
+            <Empty description="未找到会议室忙闲数据" />
+            <Text type="tertiary" size="small">
+              飞书接口暂时不可用，刷新后仍失败时请稍后再试。
+            </Text>
+          </div>
         </div>
       ) : null}
     </section>
