@@ -17,6 +17,8 @@
 - 后端类型：`backend/src/types/index.ts` 是项目、任务、成员、交付物、会议任务相关核心类型来源。
 - 后端 Bitable 新表需要同步扩展 `backend/src/services/bitable.ts` 的 `TableName`、`tableEnvKeys`、`tableDisplayNames`、`fromEnv()` 和实体 helper。
 - 飞书会议室与日程能力集中在 `backend/src/services/calendar.ts`，新增会议室忙闲查询应优先复用该服务。
+- 会议室全天忙闲看板服务为 `getMeetingRoomAvailabilityBoard()`，通过飞书 `calendar/v4/freebusy/list` 按会议室查询整天忙闲，再映射为 30 分钟 slot。
+- 会议室忙闲查询需要限并发；当前使用 `FEISHU_MEETING_ROOM_SCHEDULE_CONCURRENCY`，默认 4、最大 8。
 - 飞书相关 API 路由集中在 `backend/src/routes/feishu.ts`，现有会议室接口在该路由中扩展。
 - 前端 API：统一从 `frontend/src/lib/api.ts` 扩展调用函数。
 - 前端类型：`frontend/src/lib/types.ts` 需要和后端响应结构保持同步。
@@ -49,4 +51,19 @@
 - **未来迭代的学习：**
   - Bitable provider 新增实体表时，除 `TableName` 外还要同时补 `tableEnvKeys`、`tableDisplayNames`、`fromEnv()`、`ensureBitableSchemaFromEnv()` 和实体 helper。
   - Ralph 仓库可能有未跟踪但参与编译的 backend 文件；提交时必须精确 stage 当前 story 修改，不要使用 `git add .`。
+---
+
+## 2026-05-25 18:00 - US-002
+- 在 `backend/src/services/calendar.ts` 新增会议室当天忙闲看板查询服务，返回当天 `09:00-22:00`、30 分钟粒度 slot。
+- 查询服务先读取系统可识别会议室目录，再用飞书 `freebusy/list` 按会议室查询整天忙闲，避免只展示可用会议室。
+- 飞书单个会议室忙闲查询失败时，该会议室 slot 返回 `unknown`，不会静默标记为 `available`。
+- 为飞书忙闲查询增加服务层限并发，避免一次性发起大量请求。
+- 更改的文件
+  - `backend/src/services/calendar.ts`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - `freebusy/list` 只能给出忙闲时间段，不提供可展示会议详情；看板 slot 默认保持 `canSeeDetail: false`。
+  - 服务层当前只生成实时结果并返回 `cached: false`，60 秒缓存和 `forceRefresh` 应在后续 US-003 中围绕同一函数扩展。
+  - 一次性 smoke 验证 `npx tsx -e` 需要包异步 IIFE；顶层 `await` 在当前 eval 输出格式下会失败。
 ---
