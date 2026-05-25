@@ -28,6 +28,7 @@
 - 管理员任务弹窗在 `frontend/src/routes/admin.tsx`。
 - 项目详情任务弹窗在 `frontend/src/routes/projects.$projectId.tsx`。
 - 共享 UI 组件优先放在 `frontend/src/components/`，避免管理员工作台和项目详情页重复实现。
+- 任务弹窗接入会议室忙闲看板时复用 `MeetingRoomAvailabilityBoard`，`date` 从 `meetingStartAt.slice(0, 10)` 派生，`selectedStartAt`、`selectedEndAt`、`selectedRoomId` 直接绑定表单字段。
 - 会议室忙闲看板尺寸由组件内列宽常量和 `frontend/src/styles.css` 中的状态 class 共同控制；调整列宽时要同步检查会议室名称列、slot label 和横向滚动表现。
 
 ## 2026-05-25 17:12 - US-001
@@ -142,4 +143,19 @@
   - US-008/US-009 接入真实弹窗后，应继续复用同一个 `MeetingRoomAvailabilityBoard`，不要在页面里复制矩阵样式或状态图例。
   - 当前选择范围用 `is-selected` 描边表达，状态底色仍来自 `is-available`、`is-occupied`、`is-unknown`；后续不要用选择态背景覆盖忙闲状态。
   - TanStack Start dev server 会把项目根临时 HTML 当路由处理；需要静态预览时可通过 Vite 的 `/@fs/绝对路径` 访问临时文件。
+---
+## 2026-05-25 20:07 - US-008
+- 在管理员工作台任务弹窗中接入 `MeetingRoomAvailabilityBoard`，仅在任务类型为 `meeting` 时展示。
+- 看板位于会议室字段和飞书文档 / PRD 链接字段之间，会议开始/结束时间和已选会议室直接驱动看板日期与高亮范围。
+- 会议任务弹窗宽度扩展到 880px 上限，普通任务弹窗仍保持原 560px 上限，避免影响非会议任务布局。
+- 已运行 `cd frontend && npm run typecheck`、`cd frontend && npm run lint`，通过。
+- `agent-browser` CLI 当前不在 PATH，in-app browser 连接不可用；改用 Playwright 脚本验证管理员页：普通任务无看板、切换会议后看板出现、位置在会议室和 PRD 链接之间、日期改为 `2026-05-26` 后看板日期更新且高亮 2 个 slot。
+- 更改的文件
+  - `frontend/src/routes/admin.tsx`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - 管理员弹窗的非会议布局依赖 `isMeeting` 分支；只应在 meeting 分支里插入看板或扩大 Modal 宽度。
+  - 本地前端默认 API base 是 `http://localhost:4100/api`，浏览器联调需要 4100 后端或显式配置 `VITE_API_BASE`。
+  - 当前 dev 页面会因 Prism TSX 语言依赖缺失阻断 hydration；浏览器验证时可临时补齐 Prism 语言对象，业务代码本轮不应为这个 dev-only 问题扩大范围。
 ---
