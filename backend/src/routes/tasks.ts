@@ -161,7 +161,9 @@ router.patch('/:id', requireAuth, async (req, res) => {
 
   let updated: Task | null
   try {
-    await assertMeetingRoomAvailableForTask({ ...task, ...updates }, task)
+    if (!isMeetingTaskCompletionOnlyUpdate(task, updates)) {
+      await assertMeetingRoomAvailableForTask({ ...task, ...updates }, task)
+    }
     updated = await updateTask(id, updates, actorContext(req))
   } catch (err) {
     if (isMeetingRoomUnavailableError(err)) {
@@ -444,6 +446,10 @@ function meetingTaskSyncError(task: Task): string | null {
 function isStatusProgressOnlyUpdate(updates: Partial<Task>): boolean {
   const keys = Object.keys(updates)
   return keys.length > 0 && keys.every((key) => key === 'status' || key === 'progress')
+}
+
+function isMeetingTaskCompletionOnlyUpdate(task: Task, updates: Partial<Task>): boolean {
+  return task.taskType === 'meeting' && updates.status === 'done' && isStatusProgressOnlyUpdate(updates)
 }
 
 function normalizeDateTime(value: string): string {

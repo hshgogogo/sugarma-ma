@@ -24,6 +24,8 @@
 - 会议室忙闲看板 HTTP API 为 `GET /api/feishu/meeting-room-schedule`；路由层只做 `date`、`query`、`forceRefresh` 解析和响应包装，矩阵业务逻辑留在 calendar service。
 - 保存会议任务的最终会议室校验复用 `assertMeetingRoomAvailableForTask()`；该函数走实时 `findAvailableMeetingRooms()`，不读取忙闲看板缓存，冲突时抛 `MeetingRoomUnavailableError`。
 - `backend/src/routes/tasks.ts` 将 `MeetingRoomUnavailableError` 映射为 409，并返回前端可直接展示的错误“该会议室此时间段已被占用，请重新选择”。
+- 完成会议任务是 `status`/`progress` only 更新；路由应跳过会议室可用性校验，repository 应跳过日历同步，避免完成动作创建或更新飞书会议日程。
+- `normalizeTaskUpdates()` 在 `status: done` 时可能附带 `confirmationStatus: undefined`；repository 内判断 status/progress-only 更新时需要兼容这个归一化副作用。
 - 前端 API：统一从 `frontend/src/lib/api.ts` 扩展调用函数。
 - 前端本地浏览器默认 API base 为 `http://localhost:4000/api`；`VITE_API_BASE` 可覆盖，不要假设 TanStack Start dev 下 `/api` 一定会被 Vite proxy 接管。
 - 前端 API 查询参数优先用 `URLSearchParams` 构造；可选搜索词先 `trim()`，布尔开关只在 `true` 时传字符串参数。
@@ -236,4 +238,20 @@
   - 会议室保存冲突应走 `MeetingRoomUnavailableError`，不要用通用 `Error` 让 Express 全局错误处理变成 500。
   - 修改会议任务前要在 route 层基于 `{ ...task, ...updates }` 做保存前校验，确保失败时不落库。
   - 当前 `agent-browser` 默认找的是缺失的 Playwright 1217 缓存；可用 `--executable-path /Users/hsh/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell` 复用已安装浏览器。
+---
+## 2026-05-25 23:16 - US-011
+- 在任务 PATCH 路由中识别会议任务完成的 `status`/`progress` only 更新，并跳过保存前会议室可用性校验。
+- 在 `repository.updateTask()` 和父任务进度聚合同步中识别会议任务完成更新，跳过飞书日历同步，避免完成动作重新创建日程、更新日程或重复同步会议室参与人。
+- 验证了无 `calendarEventId` 的会议任务完成后不会生成日程，已有 `calendarEventId` 的会议任务完成后保留原日程字段。
+- 已运行 `cd backend && npm run typecheck`、`cd frontend && npm run typecheck`、`cd frontend && npm run lint`，通过。
+- 已用 `agent-browser` 在工作台实际点击完成会议任务，确认任务变为已完成、进度 100%，且“飞书会议日程”链接保留；截图保存到 `screenshots/ralph-us011-pass-1.png`。
+- 更改的文件
+  - `backend/src/routes/tasks.ts`
+  - `backend/src/services/repository.ts`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - 完成会议任务不应走 `syncCalendarEventForTask()`；否则没有日程的会议任务会被补建日程，已有日程的会议任务也可能触发参与人/会议室同步。
+  - 路由层的完成任务判断可使用原始请求体；repository 层需要基于 `normalizeTaskUpdates()` 之后的更新对象判断，并兼容 `confirmationStatus: undefined`。
+  - 浏览器验证可先通过 API 在 mock 后端创建当前用户的会议任务和交付物，再在工作台点击“完成任务”验证真实 UI 流程。
 ---
