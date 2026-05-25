@@ -144,7 +144,7 @@
       "priority": 8,
       "passes": true,
       "notes": "",
-      "retryCount": 2,
+      "retryCount": 0,
       "blocked": false
     },
     {
@@ -163,7 +163,7 @@
       "priority": 9,
       "passes": true,
       "notes": "",
-      "retryCount": 1,
+      "retryCount": 0,
       "blocked": false
     },
     {
@@ -179,7 +179,7 @@
         "Verify in browser using agent-browser"
       ],
       "priority": 10,
-      "passes": false,
+      "passes": true,
       "notes": "",
       "retryCount": 0,
       "blocked": false

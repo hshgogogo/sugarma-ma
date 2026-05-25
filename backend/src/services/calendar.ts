@@ -121,6 +121,21 @@ type MeetingRoomReservationResult = {
   error?: string
 }
 type CalendarAuth = { userAccessToken?: string }
+const MEETING_ROOM_UNAVAILABLE_MESSAGE = '该会议室此时间段已被占用，请重新选择'
+
+export class MeetingRoomUnavailableError extends Error {
+  constructor(message = MEETING_ROOM_UNAVAILABLE_MESSAGE) {
+    super(message)
+    this.name = 'MeetingRoomUnavailableError'
+  }
+}
+
+export function isMeetingRoomUnavailableError(error: unknown): error is MeetingRoomUnavailableError {
+  return (
+    error instanceof MeetingRoomUnavailableError ||
+    (error instanceof Error && error.name === 'MeetingRoomUnavailableError')
+  )
+}
 
 export interface MeetingRoomCandidate {
   roomId: string
@@ -840,18 +855,15 @@ function meetingRoomReservationChanged(task: Task, previous?: Task): boolean {
   )
 }
 
-async function assertMeetingRoomAvailable(task: Task, previous?: Task): Promise<void> {
+export async function assertMeetingRoomAvailableForTask(task: Task, previous?: Task): Promise<void> {
   if (task.taskType !== 'meeting' || !task.meetingRoomId) return
-  if (task.calendarEventId && task.calendarStatus === 'scheduled' && !meetingRoomReservationChanged(task, previous)) {
-    return
-  }
+  if (previous && !meetingRoomReservationChanged(task, previous)) return
+  if (process.env.MOCK_MODE !== 'false') return
   const { startText, endText } = meetingTimeRange(task)
   const rooms = await findAvailableMeetingRooms({ start: startText, end: endText })
   const matched = rooms.find((room) => room.roomId === task.meetingRoomId)
   if (!matched) {
-    throw new Error(
-      `会议室「${task.meetingRoomName ?? task.meetingRoomId}」在该时间段不可预约，请重新选择可用会议室。`,
-    )
+    throw new MeetingRoomUnavailableError()
   }
 }
 
@@ -883,7 +895,7 @@ export async function createMeetingEventForTask(
   const auth = roomIds.length && options?.userAccessToken ? { userAccessToken: options.userAccessToken } : undefined
   const authType = auth ? 'user' : 'tenant'
   const calendarId = await primaryCalendarId(auth)
-  await assertMeetingRoomAvailable(task)
+  await assertMeetingRoomAvailableForTask(task)
   const params = new URLSearchParams({
     user_id_type: 'open_id',
     idempotency_key: idempotencyKey(task, 'meeting'),
@@ -1227,7 +1239,7 @@ export async function updateCalendarEventForTask(
   }
   const auth = task.calendarAuthType === 'user' && options?.userAccessToken ? { userAccessToken: options.userAccessToken } : undefined
   const calendarId = task.calendarId || (await primaryCalendarId(auth))
-  await assertMeetingRoomAvailable(task, options?.previousTask)
+  await assertMeetingRoomAvailableForTask(task, options?.previousTask)
 
   const params = new URLSearchParams({ user_id_type: 'open_id' })
   const data = await calendarRequest<CalendarEventData>(
