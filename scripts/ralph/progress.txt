@@ -206,3 +206,15 @@
   - 普通任务布局依赖 `isMeeting` 分支和 560px Modal 宽度；只在会议分支扩大宽度、插入看板，避免影响普通任务。
   - 如果 MCP 浏览器不可用，可复用全局 `@playwright/cli` 的 Playwright 包并指定已安装的 headless shell 路径做本地验证。
 ---
+## 2026-05-25 21:54 - US-009
+- 针对 Validator notes 重新验证项目详情页会议任务弹窗；当前环境已可使用 `agent-browser` CLI，未发现需要修改的功能代码。
+- 用 `agent-browser` 验证：普通任务弹窗无会议室忙闲看板；切换为会议后看板出现；看板位于会议室字段之后、飞书文档 / PRD 链接字段之前；会议时间改为 `2026-05-26T10:00` 到 `2026-05-26T11:00` 后，看板日期同步为 `2026-05-26` 且高亮 2 个 30 分钟 slot。
+- 已运行 `cd frontend && npm run typecheck`、`cd frontend && npm run lint`、`cd backend && npm run typecheck`，通过。
+- 更改的文件
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - `agent-browser` CLI 路径为 `/Users/hsh/.local/bin/agent-browser`；如果 Validator 报找不到命令，先检查 PATH，而不是改动业务代码。
+  - 项目详情页可用 `agent-browser get count ".meeting-room-availability-slot.is-selected"` 稳定验证会议时间范围高亮数量。
+  - 浏览器验证前先确认本地后端 `4000` 和前端实际 Vite URL；本轮前端服务落在 `http://127.0.0.1:8080/`。
+---
