@@ -1,6 +1,7 @@
 export type Role = "Admin" | "ProjectOwner" | "TaskOwner";
 
 export type TaskStatus = "todo" | "doing" | "done" | "blocked";
+export type MeetingRoomAvailabilitySlotStatus = "available" | "occupied" | "unknown";
 
 export interface Member {
   id: string;
@@ -53,4 +54,31 @@ export interface Delivery {
   note: string;
   submittedAt: string;
   accepted: boolean;
+}
+
+export interface MeetingRoomAvailabilitySlot {
+  start: string;
+  end: string;
+  status: MeetingRoomAvailabilitySlotStatus;
+  title?: string;
+  canSeeDetail: boolean;
+  eventId?: string;
+}
+
+export interface MeetingRoomAvailabilityRoom {
+  roomId: string;
+  roomName: string;
+  capacity?: number;
+  reserveUntilTime?: string;
+  slots: MeetingRoomAvailabilitySlot[];
+}
+
+export interface MeetingRoomAvailabilityBoard {
+  date: string;
+  rangeStart: string;
+  rangeEnd: string;
+  slotMinutes: number;
+  cached: boolean;
+  cacheExpiresAt: string;
+  rooms: MeetingRoomAvailabilityRoom[];
 }

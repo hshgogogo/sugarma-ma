@@ -1,33 +1,36 @@
 {
-  "project": "项目管理系统后端与飞书UI美化",
-  "branchName": "ralph/backend-and-feishu-ui",
-  "description": "搭建独立 Node.js 后端，引入 Semi UI 进行前端飞书化改造，并完成双模式联调测试",
+  "project": "Sugarman项目管理系统",
+  "branchName": "ralph/meeting-room-availability-board",
+  "description": "在创建和修改会议任务弹窗中增加会议室忙闲看板，展示当天 09:00-22:00、30 分钟粒度的会议室忙闲状态，并在保存会议任务时保留实时会议室校验。",
   "userStories": [
     {
       "id": "US-001",
-      "title": "搭建 Node.js 独立后端框架",
-      "description": "作为开发者，我需要一个独立的后端服务框架，以便编写隔离的 API 逻辑和处理多维表格交互。",
+      "title": "定义会议室忙闲看板数据类型",
+      "description": "作为开发者，我需要在后端和前端定义会议室忙闲看板的数据结构，以便接口和 UI 使用统一字段。",
       "acceptanceCriteria": [
-        "在 backend 目录初始化 Node.js + Express/FastAPI 基础服务",
-        "按照 PRD 定义的核心接口完成路由结构建立（返回空响应或基础数据）",
-        "支持通过环境变量读取 MOCK_MODE 配置",
+        "后端类型中定义会议室忙闲 slot 状态：available、occupied、unknown",
+        "后端类型中定义会议室忙闲看板响应结构，包含 date、rangeStart、rangeEnd、slotMinutes、cached、cacheExpiresAt、rooms",
+        "前端类型中定义与后端响应一致的会议室忙闲看板类型",
+        "不修改会议任务保存行为",
         "Typecheck passes"
       ],
       "priority": 1,
-      "passes": false,
+      "passes": true,
       "notes": "",
       "retryCount": 0,
       "blocked": false
     },
     {
       "id": "US-002",
-      "title": "引入 Semi UI 重构基础布局",
-      "description": "作为用户，我希望应用的整体观感和飞书一致。",
+      "title": "实现会议室当天忙闲查询服务",
+      "description": "作为前端开发者，我需要后端服务能按日期生成会议室当天忙闲矩阵，以便会议任务弹窗展示所有会议室状态。",
       "acceptanceCriteria": [
-        "安装并全局配置 @douyinfe/semi-ui，妥善处理原有样式的冲突",
-        "使用 Semi UI 重构现有的 AppShell 导航和基础布局",
-        "Typecheck passes",
-        "Verify in browser using agent-browser"
+        "在 calendar service 中新增会议室当天忙闲查询函数",
+        "查询函数返回 09:00-22:00、30 分钟粒度的 slot",
+        "查询函数展示系统可识别的全部会议室，而不是只展示可用会议室",
+        "飞书接口无法判断时，slot 状态返回 unknown，不静默标记为 available",
+        "查询飞书忙闲接口时限制并发，避免一次性并发 26 个请求",
+        "Typecheck passes"
       ],
       "priority": 2,
       "passes": false,
@@ -37,13 +40,14 @@
     },
     {
       "id": "US-003",
-      "title": "封装飞书风格任务与项目卡片",
-      "description": "作为项目负责人，我希望通过直观的卡片来管理任务。",
+      "title": "为会议室忙闲查询增加 60 秒缓存和强制刷新",
+      "description": "作为系统维护者，我希望会议室忙闲看板查询有短缓存并支持手动刷新，以便减少飞书接口调用且用户可以主动获取最新状态。",
       "acceptanceCriteria": [
-        "封装基于 Semi UI 的任务卡片和项目卡片组件，包含优先级、状态标签等元素",
-        "将原有看板中的普通列表行替换为这些卡片",
-        "Typecheck passes",
-        "Verify in browser using agent-browser"
+        "同一日期和搜索条件的会议室忙闲查询缓存 60 秒",
+        "forceRefresh=true 时绕过缓存并重新查询飞书",
+        "响应中返回 cached 和 cacheExpiresAt",
+        "缓存只用于忙闲看板查询，不参与会议任务保存时的最终会议室校验",
+        "Typecheck passes"
       ],
       "priority": 3,
       "passes": false,
@@ -53,13 +57,15 @@
     },
     {
       "id": "US-004",
-      "title": "开发甘特图视图组件",
-      "description": "作为项目负责人，我希望通过甘特图直观把控进度。",
+      "title": "新增会议室忙闲看板 API 路由",
+      "description": "作为前端开发者，我需要通过 HTTP API 获取会议室忙闲看板数据，以便弹窗组件可以加载和刷新。",
       "acceptanceCriteria": [
-        "开发或集成支持横向滚动的甘特图组件，展示任务时间轴",
-        "将甘特图集成到项目看板页面",
-        "Typecheck passes",
-        "Verify in browser using agent-browser"
+        "新增 GET /api/feishu/meeting-room-schedule 路由",
+        "路由支持 date、query、forceRefresh 查询参数",
+        "date 必须校验为 YYYY-MM-DD 格式",
+        "路由调用会议室当天忙闲查询服务并返回统一 success/data 响应",
+        "查询失败时返回清晰错误信息，不返回伪造可用状态",
+        "Typecheck passes"
       ],
       "priority": 4,
       "passes": false,
@@ -69,14 +75,14 @@
     },
     {
       "id": "US-005",
-      "title": "前后端 Mock API 联调",
-      "description": "作为测试人员，我希望在本地就能完整测试所有的交互主干流程。",
+      "title": "增加前端会议室忙闲 API 封装",
+      "description": "作为前端开发者，我需要在统一 API 层封装会议室忙闲查询，以便多个页面复用。",
       "acceptanceCriteria": [
-        "后端完成 API 的内存 Mock 数据增删改查逻辑",
-        "前端配置 Vite proxy，去除静态 mock，全部改用 fetch 接入后端 API",
-        "完成看板查看、任务操作等主流程端到端联调测试",
-        "Typecheck passes",
-        "Verify in browser using agent-browser"
+        "在 frontend/src/lib/api.ts 中新增 fetchMeetingRoomSchedule 函数",
+        "fetchMeetingRoomSchedule 支持 date、query、forceRefresh 参数",
+        "函数返回会议室忙闲看板类型数据",
+        "保留现有 fetchMeetingRooms 调用方式不破坏原会议室下拉框",
+        "Typecheck passes"
       ],
       "priority": 5,
       "passes": false,
@@ -86,16 +92,129 @@
     },
     {
       "id": "US-006",
-      "title": "真实飞书 Bitable 读写联调",
-      "description": "作为最终用户，我希望系统能在真实环境中准确同步数据到我的多维表格。",
+      "title": "创建会议室忙闲看板组件",
+      "description": "作为会议任务创建者，我想在弹窗中看到会议室当天忙闲矩阵，以便快速判断目标时间段是否可用。",
       "acceptanceCriteria": [
-        "后端接入飞书 SDK 和 tenant_access_token 获取机制",
-        "在非 Mock 模式下，将 API 替换为真实调用飞书 Bitable 表的读写逻辑",
-        "保证串行或重试机制处理写入冲突",
-        "冒烟测试：在前端修改任务能成功反映到飞书文档中",
-        "Typecheck passes"
+        "新增可复用 MeetingRoomAvailabilityBoard 组件",
+        "组件显示 09:00-22:00 的 30 分钟时间格",
+        "组件每行显示一个会议室，并展示 available、occupied、unknown 状态",
+        "组件高亮当前会议任务选择的开始到结束时间范围",
+        "组件显示缓存状态和手动刷新按钮",
+        "组件支持会议室名称搜索",
+        "Typecheck passes",
+        "Verify in browser using agent-browser"
       ],
       "priority": 6,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    },
+    {
+      "id": "US-007",
+      "title": "完善会议室忙闲看板样式",
+      "description": "作为用户，我希望会议室忙闲看板在弹窗内清晰稳定，以便快速扫描会议室状态。",
+      "acceptanceCriteria": [
+        "看板使用紧凑工作台式布局，适合放在任务弹窗中",
+        "会议室名称列和时间格尺寸稳定，状态变化不导致布局跳动",
+        "available、occupied、unknown、当前选择范围四类状态视觉上可区分",
+        "看板空状态和错误状态有明确文案",
+        "Typecheck passes",
+        "Verify in browser using agent-browser"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    },
+    {
+      "id": "US-008",
+      "title": "管理员工作台会议任务弹窗接入看板",
+      "description": "作为管理员，我想在管理员工作台创建或修改会议任务时看到会议室忙闲看板，以便减少会议室选择冲突。",
+      "acceptanceCriteria": [
+        "管理员工作台任务弹窗仅在任务类型为 meeting 时显示会议室忙闲看板",
+        "看板位置位于会议室字段和飞书文档 / PRD 链接字段之间",
+        "修改会议开始或结束时间后，看板高亮范围同步更新",
+        "切换日期后，看板查询对应日期",
+        "不影响非会议任务弹窗布局",
+        "Typecheck passes",
+        "Verify in browser using agent-browser"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    },
+    {
+      "id": "US-009",
+      "title": "项目看板会议任务弹窗接入看板",
+      "description": "作为项目负责人，我想在项目详情页创建或修改会议任务时看到会议室忙闲看板，以便为项目成员安排可用会议室。",
+      "acceptanceCriteria": [
+        "项目详情页任务弹窗仅在任务类型为 meeting 时显示会议室忙闲看板",
+        "看板位置位于会议室字段和飞书文档 / PRD 链接字段之间",
+        "看板行为与管理员工作台一致",
+        "项目负责人权限校验保持不变",
+        "不影响非会议任务弹窗布局",
+        "Typecheck passes",
+        "Verify in browser using agent-browser"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    },
+    {
+      "id": "US-010",
+      "title": "保存会议任务时保留实时会议室最终校验",
+      "description": "作为用户，我希望保存会议任务时系统阻止会议室冲突，以便不会创建无效飞书日程。",
+      "acceptanceCriteria": [
+        "创建会议任务时后端实时校验会议室是否可预约",
+        "修改会议任务且会议时间或会议室发生变化时后端实时校验会议室是否可预约",
+        "会议室冲突时保存失败并提示该会议室此时间段已被占用，请重新选择",
+        "保存会议任务时不读取会议室忙闲看板缓存结果作为最终判断",
+        "Typecheck passes",
+        "Verify in browser using agent-browser"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    },
+    {
+      "id": "US-011",
+      "title": "完成会议任务时跳过会议室可用性检查",
+      "description": "作为任务负责人，我希望完成会议任务时只更新任务状态，以便不会因为该会议室已被当前日程占用而误报冲突。",
+      "acceptanceCriteria": [
+        "点击完成会议任务时不调用会议室忙闲校验",
+        "点击完成会议任务时不重复预约会议室",
+        "点击完成会议任务时不重新创建飞书日程",
+        "会议任务已有飞书日程默认保留",
+        "Typecheck passes",
+        "Verify in browser using agent-browser"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": "",
+      "retryCount": 0,
+      "blocked": false
+    },
+    {
+      "id": "US-012",
+      "title": "补充会议室忙闲看板验证文档",
+      "description": "作为后续开发和测试 agent，我需要明确的验证清单，以便上线前确认会议室忙闲看板和会议任务保存逻辑符合预期。",
+      "acceptanceCriteria": [
+        "在任务文档或进度日志中记录会议室忙闲看板验收清单",
+        "验收清单包含管理员工作台创建会议任务路径",
+        "验收清单包含项目详情页创建会议任务路径",
+        "验收清单包含已占用会议室保存失败路径",
+        "验收清单包含完成会议任务不再检查会议室路径",
+        "Typecheck passes"
+      ],
+      "priority": 12,
       "passes": false,
       "notes": "",
       "retryCount": 0,

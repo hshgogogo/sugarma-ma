@@ -8,6 +8,7 @@ export interface User {
 
 export type TaskStatus = 'todo' | 'doing' | 'done' | 'blocked'
 export type TaskPriority = 'P0' | 'P1' | 'P2'
+export type MeetingRoomAvailabilitySlotStatus = 'available' | 'occupied' | 'unknown'
 
 export interface Member {
   id: string
@@ -66,6 +67,33 @@ export interface OKR {
   objective: string
   keyResults: KeyResult[]
   quarter: string
+}
+
+export interface MeetingRoomAvailabilitySlot {
+  start: string
+  end: string
+  status: MeetingRoomAvailabilitySlotStatus
+  title?: string
+  canSeeDetail: boolean
+  eventId?: string
+}
+
+export interface MeetingRoomAvailabilityRoom {
+  roomId: string
+  roomName: string
+  capacity?: number
+  reserveUntilTime?: string
+  slots: MeetingRoomAvailabilitySlot[]
+}
+
+export interface MeetingRoomAvailabilityBoard {
+  date: string
+  rangeStart: string
+  rangeEnd: string
+  slotMinutes: number
+  cached: boolean
+  cacheExpiresAt: string
+  rooms: MeetingRoomAvailabilityRoom[]
 }
 
 export interface ApiResponse<T> {

@@ -1,27 +1,40 @@
 # Ralph 进度日志
 
+## Project
+- Sugarman项目管理系统
+- Branch: `ralph/meeting-room-availability-board`
+- PRD: `tasks/prd/prd-meeting-room-availability-board.md`
+
+## Scope
+- 在创建/修改会议任务弹窗内增加会议室忙闲看板。
+- 看板展示当天 `09:00-22:00`、30 分钟粒度的会议室忙闲状态。
+- 看板按日期和搜索条件缓存 60 秒，并支持手动刷新。
+- 保存会议任务时仍由后端实时校验会议室是否可预约。
+- 完成会议任务时不再检查会议室可用性，不重复预约会议室。
+
 ## Codebase Patterns
-- 使用 `tsx` 而非 `ts-node` 运行 TypeScript 后端（ts-node 在 Node16 moduleResolution 下无法解析 `.js` 扩展名 import）
-- Express 路由按领域拆分为独立文件：`routes/auth.ts`、`routes/dashboard.ts`、`routes/projects.ts`、`routes/tasks.ts`、`routes/admin.ts`、`routes/feishu.ts`
-- 在 `src/types/index.ts` 中集中定义类型，所有模块通过 `../types/index.js` 导入
-- Mock 数据集中在 `src/data/mock.ts`，方便后续 US-005 联调时替换为真实 API
-- 环境变量 `MOCK_MODE` 默认为 `true`，设为 `"false"` 切换到真实飞书模式
+- 后端入口：`backend/src/app.ts` 注册 `/api` 路由。
+- 后端类型：`backend/src/types/index.ts` 是项目、任务、成员、交付物、会议任务相关核心类型来源。
+- 后端 Bitable 新表需要同步扩展 `backend/src/services/bitable.ts` 的 `TableName`、`tableEnvKeys`、`tableDisplayNames`、`fromEnv()` 和实体 helper。
+- 飞书会议室与日程能力集中在 `backend/src/services/calendar.ts`，新增会议室忙闲查询应优先复用该服务。
+- 飞书相关 API 路由集中在 `backend/src/routes/feishu.ts`，现有会议室接口在该路由中扩展。
+- 前端 API：统一从 `frontend/src/lib/api.ts` 扩展调用函数。
+- 前端类型：`frontend/src/lib/types.ts` 需要和后端响应结构保持同步。
+- 管理员任务弹窗在 `frontend/src/routes/admin.tsx`。
+- 项目详情任务弹窗在 `frontend/src/routes/projects.$projectId.tsx`。
+- 共享 UI 组件优先放在 `frontend/src/components/`，避免管理员工作台和项目详情页重复实现。
 
----
-
-## 2026-04-26 23:15 - US-001
-- 搭建了 Node.js + Express 独立后端框架，采用模块化 src/ 目录结构
-- 实现了所有 PRD 定义的核心 API 路由：GET /api/me、GET /api/dashboard/personal、GET /api/projects/:id、POST /api/tasks/:id/deliveries、GET /api/admin/tasks、POST /api/feishu/events
-- 支持 MOCK_MODE 环境变量切换
-- 所有端点冒烟测试通过，typecheck 通过
-- 更改的文件：
-  - 新增: backend/src/app.ts, src/server.ts, src/types/index.ts, src/data/mock.ts, src/middleware/mockMode.ts, src/routes/auth.ts, src/routes/dashboard.ts, src/routes/projects.ts, src/routes/tasks.ts, src/routes/admin.ts, src/routes/feishu.ts
-  - 修改: backend/package.json (添加 start/typecheck 脚本), backend/tsconfig.json (include 改为 src)
-  - 删除: backend/server.ts (移至 src/server.ts)
-  - 新增: backend/.env.example
+## 2026-05-25 17:12 - US-001
+- 定义了会议室忙闲看板共享数据结构，包含 slot 状态 `available`、`occupied`、`unknown`，以及日期、时间范围、缓存状态和会议室行数据。
+- 同步补齐前端同名类型，保证后续 API 封装和 UI 组件可复用同一响应语义。
+- 未修改会议任务保存、日程同步或会议室最终校验逻辑。
+- 更改的文件
+  - `backend/src/types/index.ts`
+  - `frontend/src/lib/types.ts`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
 - **未来迭代的学习：**
-  - ts-node 无法处理 Node16 moduleResolution + `.js` 扩展名 import，改用 tsx
-  - 路由按领域分文件，app.ts 只负责挂载中间件和路由
-  - MOCK_MODE 中间件已预留，US-005/006 时需要实现真实模式逻辑
-  - 当前 mock 数据是不可变的（const 数组），US-005 需要 CRUD 时需改为可变存储
+  - 会议室忙闲看板的后端响应类型命名为 `MeetingRoomAvailabilityBoard`，会议室行类型为 `MeetingRoomAvailabilityRoom`，slot 类型为 `MeetingRoomAvailabilitySlot`。
+  - slot 详情字段只承载可展示信息：无权限详情时后续服务应保持 `canSeeDetail: false`，不要暴露会议标题或参与人。
+  - 后端 typecheck 依赖 Bitable 日报表类型完整性；扩展 provider 时不要只改 resource provider，必须同步 bitable service 的表名集合。
 ---
