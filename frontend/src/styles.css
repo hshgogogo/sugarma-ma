@@ -119,6 +119,255 @@
   background-color: var(--semi-color-fill-0) !important;
 }
 
+.meeting-room-availability-board {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 8px;
+  background: var(--semi-color-bg-0);
+}
+
+.meeting-room-availability-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.meeting-room-availability-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meeting-room-availability-actions {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) auto;
+  gap: 8px;
+  width: min(320px, 100%);
+  min-width: 0;
+}
+
+.meeting-room-availability-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.meeting-room-availability-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.meeting-room-availability-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--semi-color-text-2);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.meeting-room-availability-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+}
+
+.meeting-room-availability-alert {
+  padding: 8px 10px;
+  border: 1px solid var(--semi-color-danger-light-active);
+  border-radius: 6px;
+  background: var(--semi-color-danger-light-default);
+}
+
+.meeting-room-availability-loading {
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 6px;
+  background: var(--semi-color-fill-0);
+}
+
+.meeting-room-availability-grid-wrap {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 6px;
+  background: var(--semi-color-bg-0);
+}
+
+.meeting-room-availability-grid {
+  display: grid;
+  min-width: 0;
+}
+
+.meeting-room-availability-row {
+  display: grid;
+  min-height: 34px;
+  border-bottom: 1px solid var(--semi-color-border);
+}
+
+.meeting-room-availability-row:last-child {
+  border-bottom: none;
+}
+
+.meeting-room-availability-grid-header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  min-height: 32px;
+}
+
+.meeting-room-availability-room,
+.meeting-room-availability-time {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+  border-right: 1px solid var(--semi-color-border);
+}
+
+.meeting-room-availability-room {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--semi-color-bg-0);
+}
+
+.meeting-room-availability-room-header {
+  z-index: 5;
+  color: var(--semi-color-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--semi-color-fill-0);
+}
+
+.meeting-room-availability-time {
+  justify-content: center;
+  color: var(--semi-color-text-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: var(--semi-color-fill-0);
+}
+
+.meeting-room-availability-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  border-right: 1px solid var(--semi-color-border);
+  border-radius: 0;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--semi-color-text-0);
+  background: transparent;
+  box-sizing: border-box;
+}
+
+button.meeting-room-availability-slot {
+  cursor: pointer;
+}
+
+button.meeting-room-availability-slot:disabled {
+  cursor: not-allowed;
+}
+
+.meeting-room-availability-slot-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meeting-room-availability-slot.is-available,
+.meeting-room-availability-legend-dot.is-available {
+  color: var(--semi-color-success);
+  background: var(--semi-color-success-light-default);
+  border-color: var(--semi-color-success-light-active);
+}
+
+.meeting-room-availability-slot.is-occupied,
+.meeting-room-availability-legend-dot.is-occupied {
+  color: var(--semi-color-danger);
+  background: var(--semi-color-danger-light-default);
+  border-color: var(--semi-color-danger-light-active);
+}
+
+.meeting-room-availability-slot.is-unknown,
+.meeting-room-availability-legend-dot.is-unknown {
+  color: var(--semi-color-text-2);
+  background: var(--semi-color-fill-1);
+  border-color: var(--semi-color-border);
+}
+
+.meeting-room-availability-slot.is-selected,
+.meeting-room-availability-legend-dot.is-selected {
+  color: var(--semi-color-primary);
+  background: var(--semi-color-primary-light-default);
+  box-shadow: inset 0 0 0 2px var(--semi-color-primary);
+}
+
+.meeting-room-availability-row.is-selected-room .meeting-room-availability-room {
+  background: var(--semi-color-primary-light-default);
+}
+
+.meeting-room-availability-slot.is-selected-room-slot:not(.is-selected) {
+  box-shadow: inset 0 0 0 1px var(--semi-color-primary-light-active);
+}
+
+.meeting-room-availability-empty {
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+@media (max-width: 640px) {
+  .semi-modal-wrap:has(.pm-dialog-modal) {
+    padding: 12px !important;
+  }
+
+  .pm-dialog-modal .semi-modal-content {
+    max-height: calc(100vh - 24px);
+    padding: 0 16px;
+  }
+
+  .pm-dialog-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .meeting-room-availability-toolbar {
+    display: grid;
+  }
+
+  .meeting-room-availability-actions {
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+  }
+}
+
 /* --- 搜索框飞书化 --- */
 .semi-input-wrapper-small {
   border-radius: 6px;

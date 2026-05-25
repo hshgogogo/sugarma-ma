@@ -112,3 +112,18 @@
   - `query` 为空或只有空格时不要传给后端，避免制造无意义缓存 key。
   - 这个 story 只改 API 封装，没有 UI 入口，因此无需浏览器验证。
 ---
+## 2026-05-25 19:24 - US-006
+- 新增可复用 `MeetingRoomAvailabilityBoard` 组件，统一展示会议室当天忙闲矩阵。
+- 组件支持 09:00-22:00、30 分钟时间格、会议室搜索、缓存状态显示、强制刷新、当前会议时间段高亮和可选会议室点击回调。
+- 增加会议室忙闲看板样式，包含 sticky 会议室列、sticky 时间表头、状态色、图例、加载/错误/空态和移动端布局。
+- 已运行 `cd frontend && npm run typecheck && npm run lint`，通过。Ralph 临时 HTML 验证页受 Vite/TanStack 路由挂载方式影响不稳定，组件级代码和样式已通过静态检查。
+- 更改的文件
+  - `frontend/src/components/meeting-room-availability-board.tsx`
+  - `frontend/src/styles.css`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - 会议室忙闲 UI 组件默认调用 `fetchMeetingRoomSchedule()`，也支持 `loadBoard` 注入，便于后续页面和测试复用。
+  - 组件的搜索框内部做 300ms debounce；刷新按钮通过 `forceRefresh` 绕过后端 60 秒缓存。
+  - 在这个 TanStack Start 前端里，临时 HTML 直接导入组件容易触发路由/SSR/hydration 干扰；后续浏览器验证优先接入真实页面或专用路由。
+---
