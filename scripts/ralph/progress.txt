@@ -191,3 +191,18 @@
   - agent-browser 可直接用 `eval` 检查 `.meeting-room-availability-slot.is-selected` 数量，验证时间范围高亮比截图更稳定。
   - 本地 5173 端口可能被不可访问的旧 Vite 进程占用；确认不可访问后可让 Vite 自动落到 8080，再用该实际 URL 验证。
 ---
+## 2026-05-25 21:31 - US-009
+- 在项目详情页任务弹窗接入 `MeetingRoomAvailabilityBoard`，仅在任务类型为 `meeting` 时展示。
+- 看板位于会议室字段和飞书文档 / PRD 链接字段之间，会议开始/结束时间和已选会议室直接驱动看板日期与高亮范围。
+- 会议任务弹窗宽度扩展到 880px 上限，普通任务弹窗仍保持 560px 上限，项目负责人/管理员权限判断未改动。
+- 已运行 `cd frontend && npm run typecheck`、`cd frontend && npm run lint`，通过。
+- in-app browser 当前返回 `iab` 不可用，MCP Playwright 被现有浏览器实例占用；改用 Playwright 脚本验证项目详情页：普通任务无看板、切换会议后看板出现、位置在会议室和 PRD 链接之间、日期改为 `2026-05-26` 后看板请求对应日期且高亮 2 个 30 分钟 slot。
+- 更改的文件
+  - `frontend/src/routes/projects.$projectId.tsx`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - 项目详情页会议任务弹窗应与管理员弹窗保持同一接入方式：`meetingScheduleDate` 来自 `meetingStartAt.slice(0, 10)`，看板紧跟会议室字段之后。
+  - 普通任务布局依赖 `isMeeting` 分支和 560px Modal 宽度；只在会议分支扩大宽度、插入看板，避免影响普通任务。
+  - 如果 MCP 浏览器不可用，可复用全局 `@playwright/cli` 的 Playwright 包并指定已安装的 headless shell 路径做本地验证。
+---
