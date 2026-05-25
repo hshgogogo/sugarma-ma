@@ -38,3 +38,15 @@
   - slot 详情字段只承载可展示信息：无权限详情时后续服务应保持 `canSeeDetail: false`，不要暴露会议标题或参与人。
   - 后端 typecheck 依赖 Bitable 日报表类型完整性；扩展 provider 时不要只改 resource provider，必须同步 bitable service 的表名集合。
 ---
+
+## 2026-05-25 17:43 - US-001
+- 修复了 Validator 反馈的后端 typecheck 问题，将 `dailyReports` 纳入 Bitable 表名集合、环境变量映射、schema 创建和日报 list/upsert helper。
+- 保持会议任务保存、日程同步和会议室最终校验逻辑不变。
+- 更改的文件
+  - `backend/src/services/bitable.ts`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - Bitable provider 新增实体表时，除 `TableName` 外还要同时补 `tableEnvKeys`、`tableDisplayNames`、`fromEnv()`、`ensureBitableSchemaFromEnv()` 和实体 helper。
+  - Ralph 仓库可能有未跟踪但参与编译的 backend 文件；提交时必须精确 stage 当前 story 修改，不要使用 `git add .`。
+---
