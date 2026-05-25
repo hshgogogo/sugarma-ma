@@ -1,4 +1,4 @@
-import type { Task, Project, Member, OKR } from "./types";
+import type { Task, Project, Member, OKR, MeetingRoomAvailabilityBoard } from "./types";
 
 const BASE = "/api";
 
@@ -58,6 +58,25 @@ export function submitDelivery(taskId: string, url: string, note: string) {
 
 export function fetchMe() {
   return fetchJson<{ id: string; name: string; role: string; members: Member[] }>("/me");
+}
+
+export interface FetchMeetingRoomScheduleParams {
+  date: string;
+  query?: string;
+  forceRefresh?: boolean;
+}
+
+export function fetchMeetingRoomSchedule({
+  date,
+  query,
+  forceRefresh,
+}: FetchMeetingRoomScheduleParams) {
+  const params = new URLSearchParams({ date });
+  if (query?.trim()) params.set("query", query.trim());
+  if (forceRefresh) params.set("forceRefresh", "true");
+  return fetchJson<MeetingRoomAvailabilityBoard>(
+    `/feishu/meeting-room-schedule?${params.toString()}`,
+  );
 }
 
 export function fetchAdminTasks() {

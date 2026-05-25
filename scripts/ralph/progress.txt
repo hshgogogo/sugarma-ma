@@ -23,6 +23,7 @@
 - 飞书相关 API 路由集中在 `backend/src/routes/feishu.ts`，现有会议室接口在该路由中扩展。
 - 会议室忙闲看板 HTTP API 为 `GET /api/feishu/meeting-room-schedule`；路由层只做 `date`、`query`、`forceRefresh` 解析和响应包装，矩阵业务逻辑留在 calendar service。
 - 前端 API：统一从 `frontend/src/lib/api.ts` 扩展调用函数。
+- 前端 API 查询参数优先用 `URLSearchParams` 构造；可选搜索词先 `trim()`，布尔开关只在 `true` 时传字符串参数。
 - 前端类型：`frontend/src/lib/types.ts` 需要和后端响应结构保持同步。
 - 管理员任务弹窗在 `frontend/src/routes/admin.tsx`。
 - 项目详情任务弹窗在 `frontend/src/routes/projects.$projectId.tsx`。
@@ -96,4 +97,18 @@
   - 会议室忙闲看板 API 已可供前端统一 API 层封装，路径是 `/api/feishu/meeting-room-schedule`。
   - 非法日期应在 route 层返回 400；不要依赖 UI 或服务层兜底来区分参数错误。
   - 后端 smoke 可用临时 Express listener 请求新接口；mock mode 下无需真实飞书凭证即可验证响应结构。
+---
+
+## 2026-05-25 18:38 - US-005
+- 在 `frontend/src/lib/api.ts` 新增 `fetchMeetingRoomSchedule()`，通过统一 API 层请求会议室忙闲看板。
+- 新增 `FetchMeetingRoomScheduleParams` 参数类型，支持 `date`、`query`、`forceRefresh`，并返回 `MeetingRoomAvailabilityBoard` 类型数据。
+- 保留 `fetchMeetingRooms()` 原有签名和调用路径，不影响会议室下拉框。
+- 更改的文件
+  - `frontend/src/lib/api.ts`
+  - `scripts/ralph/prd.json`
+  - `scripts/ralph/progress.txt`
+- **未来迭代的学习：**
+  - 后续组件应直接复用 `fetchMeetingRoomSchedule()`，不要在页面里手写 `/feishu/meeting-room-schedule` URL。
+  - `query` 为空或只有空格时不要传给后端，避免制造无意义缓存 key。
+  - 这个 story 只改 API 封装，没有 UI 入口，因此无需浏览器验证。
 ---
